@@ -425,6 +425,14 @@ export default function NutritionTypeQuizContent({
   async function generateGuide(
     classificationResult: ClassificationResult | null = result
   ) {
+    const safeClassificationResult =
+      classificationResult &&
+      typeof classificationResult === 'object' &&
+      'classification' in classificationResult &&
+      'reasoning' in classificationResult
+        ? classificationResult
+        : result;
+
     setGuideError('');
     setIsGeneratingGuide(true);
 
@@ -441,9 +449,9 @@ export default function NutritionTypeQuizContent({
           draftData: buildSavedQuizData(
             currentQuestion,
             formData,
-            classificationResult
+            safeClassificationResult
           ),
-          classification: classificationResult?.classification,
+          classification: safeClassificationResult?.classification,
         }),
       });
 
@@ -638,7 +646,9 @@ export default function NutritionTypeQuizContent({
                   size="lg"
                   variant="secondary"
                   className="w-full"
-                  onClick={generateGuide}
+                  onClick={() => {
+                    void generateGuide();
+                  }}
                   disabled={isGeneratingGuide}
                 >
                   {isGeneratingGuide
