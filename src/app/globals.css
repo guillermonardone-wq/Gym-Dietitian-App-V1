@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary-gold: #9c8b6e;
+  --color-secondary-gold: #8b7d63;
+  --color-dark-text: #3d3528;
+  --color-light-bg: #f5f0e8;
+
+  --font-family-heading: var(--font-lora);
+  --font-family-body: var(--font-poppins);
+
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --spacing-2xl: 3rem;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-light-bg);
+  color: var(--color-dark-text);
+  font-family: var(--font-family-body);
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-family-heading);
+  font-weight: 600;
+}
+
+a {
+  transition: color 0.2s ease;
+}
+
+a:hover {
+  color: var(--color-primary-gold);
+}
+
+button {
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+input,
+textarea,
+select {
+  transition: border-color 0.2s ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--color-primary-gold);
+}
+
+@layer components {
+  .btn-primary {
+    @apply px-4 py-2 bg-[#9C8B6E] text-white rounded-lg font-medium transition-colors hover:bg-[#8b7d63];
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 bg-white border-2 border-[#9C8B6E] text-[#9C8B6E] rounded-lg font-medium transition-colors hover:bg-[#F5F0E8];
+  }
+
+  .btn-small {
+    @apply px-2 py-1 text-sm rounded;
+  }
+
+  .card {
+    @apply rounded-lg bg-white shadow-md p-6 transition-shadow hover:shadow-lg;
+  }
+
+  .input-field {
+    @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-[#9C8B6E] focus:ring-2 focus:ring-[#9C8B6E] focus:ring-opacity-10;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-[#3d3528] mb-2;
+  }
+
+  .container-max {
+    @apply max-w-6xl mx-auto px-4;
+  }
+
+  .page-header {
+    @apply mb-8;
+  }
+
+  .page-title {
+    @apply text-3xl font-bold text-[#3d3528] mb-2;
+  }
+
+  .page-subtitle {
+    @apply text-lg text-gray-600;
+  }
+
+  .form-group {
+    @apply mb-4;
+  }
+
+  .error-text {
+    @apply text-red-600 text-sm mt-1;
+  }
+
+  .success-text {
+    @apply text-green-600 text-sm mt-1;
+  }
+
+  .text-muted {
+    @apply text-gray-500;
+  }
+}
+
+@supports (font-variation-settings: normal) {
+  body {
+    font-family: var(--font-family-body);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-family-heading);
+  }
+}

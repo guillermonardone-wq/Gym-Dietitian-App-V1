@@ -1,0 +1,458 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+
+enum UserRole {
+  ADMIN
+  CLIENT
+}
+
+enum ClientLifecycleState {
+  lead
+  booked
+  signed
+  intake_started
+  intake_complete
+  guide_draft
+  guide_locked
+  activated
+  active
+  disengaged
+  completed
+}
+
+enum ClassificationType {
+  STANDARD_BODY_RECOMP
+  ADVANCED_CARB_CYCLING
+  CLINICAL_ANTI_INFLAMMATORY
+}
+
+enum GuideStatus {
+  draft
+  locked
+  archived
+}
+
+enum SubscriptionPlanType {
+  beta_free
+  starter
+  premium
+  custom
+}
+
+enum SubscriptionStatus {
+  active
+  past_due
+  canceled
+  paused
+  trialing
+}
+
+enum ProgramStatus {
+  active
+  paused
+  completed
+}
+
+enum FoodLogType {
+  plan_confirm
+  plan_partial
+  off_plan
+  missed
+  text_entry
+}
+
+enum FoodCategory {
+  protein
+  carb
+  fat
+  vegetable
+  fruit
+  condiment
+  beverage
+  supplement
+}
+
+enum FoodSource {
+  sandra_curated
+  usda
+  open_food_facts
+  client_custom
+}
+
+enum EventType {
+  meal_logged
+  guide_generated
+  guide_locked
+  program_activated
+  daily_completed
+  intake_submitted
+}
+
+// Tables
+
+model User {
+  id                     String                  @id @default(uuid())
+  email                  String                  @unique
+  encrypted_email        String?
+  password_hash          String
+  full_name              String
+  encrypted_name         String?
+  role                   UserRole
+  client_lifecycle_state ClientLifecycleState?
+  mfa_secret             String?
+  mfa_enabled            Boolean                 @default(false)
+  email_verified         Boolean                 @default(false)
+  phone                  String?
+  created_at             DateTime                @default(now())
+  updated_at             DateTime                @updatedAt
+
+  sessions                Session[]
+  intake_records          IntakeRecord[]
+  guides                  Guide[]
+  guide_quality_scores    GuideQualityScore[]
+  subscriptions           Subscription?
+  program_activations     ProgramActivation[]
+  food_logs               FoodLog[]
+  daily_summaries         DailySummary[]
+  classification_overrides ClassificationOverride[]
+  audit_logs              AuditLog[]
+
+  @@index([email])
+  @@index([role])
+  @@index([client_lifecycle_state])
+}
+
+model Session {
+  id         String   @id @default(uuid())
+  user_id    String
+  token_hash String
+  expires_at DateTime
+  created_at DateTime @default(now())
+  ip_address String?
+  user_agent String?
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([expires_at])
+}
+
+model IntakeRecord {
+  id               String             @id @default(uuid())
+  user_id          String
+  version          Int
+  data             Json
+  classification   ClassificationType?
+  macros           Json?
+  submitted_at     DateTime?
+  created_at       DateTime           @default(now())
+  updated_at       DateTime           @updatedAt
+
+  user   User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  guides Guide[]
+
+  @@unique([user_id, version])
+  @@index([user_id])
+  @@index([classification])
+}
+
+model Guide {
+  id                      String             @id @default(uuid())
+  user_id                 String
+  intake_record_id        String
+  classification          ClassificationType
+  status                  GuideStatus
+  content                 String             @db.Text
+  macros                  Json
+  manifest                Json
+  model_version           String?
+  generation_duration_ms  Int?
+  total_tokens            Int?
+  locked_at               DateTime?
+  locked_by               String?
+  created_at              DateTime           @default(now())
+  updated_at              DateTime           @updatedAt
+
+  user                  User                 @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  intake_record         IntakeRecord         @relation(fields: [intake_record_id], references: [id], onDelete: Restrict)
+  guide_versions        GuideVersion[]
+  quality_scores        GuideQualityScore[]
+  program_activations   ProgramActivation[]
+
+  @@index([user_id])
+  @@index([intake_record_id])
+  @@index([status])
+  @@index([classification])
+}
+
+model GuideVersion {
+  id        String      @id @default(uuid())
+  guide_id  String
+  version   Int
+  content   String      @db.Text
+  macros    Json
+  status    GuideStatus
+  created_by String
+  created_at DateTime   @default(now())
+
+  guide Guide @relation(fields: [guide_id], references: [id], onDelete: Cascade)
+
+  @@unique([guide_id, version])
+  @@index([guide_id])
+}
+
+model GuideQualityScore {
+  id                   String   @id @default(uuid())
+  guide_id             String
+  guide_version_id     String?
+  scored_by            String
+  macro_accuracy       Int
+  clinical_correctness Int
+  voice_match          Int
+  completeness         Int
+  actionability        Int
+  notes                String?
+  created_at           DateTime @default(now())
+
+  guide        Guide @relation(fields: [guide_id], references: [id], onDelete: Cascade)
+  scored_by_user User  @relation(fields: [scored_by], references: [id], onDelete: Restrict)
+
+  @@index([guide_id])
+  @@index([scored_by])
+}
+
+model PromptTemplate {
+  id         String   @id @default(uuid())
+  section_type String
+  version    Int
+  content    String   @db.Text
+  active     Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([section_type, version])
+  @@index([section_type])
+  @@index([active])
+}
+
+model Subscription {
+  id                     String                @id @default(uuid())
+  user_id                String                @unique
+  stripe_customer_id     String?
+  stripe_subscription_id String?
+  plan_type              SubscriptionPlanType
+  status                 SubscriptionStatus
+  started_at             DateTime
+  current_period_end     DateTime?
+  canceled_at            DateTime?
+  created_at             DateTime              @default(now())
+  updated_at             DateTime              @updatedAt
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([status])
+  @@index([stripe_customer_id])
+}
+
+model ProgramActivation {
+  id                String        @id @default(uuid())
+  user_id           String
+  guide_id          String
+  start_date        DateTime      @db.Date
+  timezone          String
+  wake_time          String
+  sleep_time         String
+  training_time      String?
+  status            ProgramStatus
+  created_at        DateTime      @default(now())
+
+  user           User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  guide          Guide            @relation(fields: [guide_id], references: [id], onDelete: Restrict)
+  meal_schedules MealSchedule[]
+  food_logs      FoodLog[]
+
+  @@index([user_id])
+  @@index([guide_id])
+  @@index([status])
+}
+
+model MealSchedule {
+  id                String   @id @default(uuid())
+  activation_id     String
+  meal_number       Int
+  meal_name         String
+  scheduled_time    String
+  day_type          String   @default("standard")
+  target_protein_g  Decimal  @db.Decimal(8, 2)
+  target_carbs_g    Decimal  @db.Decimal(8, 2)
+  target_fat_g      Decimal  @db.Decimal(8, 2)
+  target_calories   Decimal  @db.Decimal(10, 2)
+  meal_description  String   @db.Text
+  guide_section_ref String?
+
+  activation ProgramActivation @relation(fields: [activation_id], references: [id], onDelete: Cascade)
+  food_logs  FoodLog[]
+
+  @@index([activation_id])
+}
+
+model FoodLog {
+  id                String   @id @default(uuid())
+  user_id           String
+  activation_id     String
+  meal_schedule_id  String?
+  log_type          FoodLogType
+  logged_at         DateTime
+  scheduled_for     DateTime?
+  actual_protein_g  Decimal? @db.Decimal(8, 2)
+  actual_carbs_g    Decimal? @db.Decimal(8, 2)
+  actual_fat_g      Decimal? @db.Decimal(8, 2)
+  actual_calories   Decimal? @db.Decimal(10, 2)
+  notes             String?
+  photo_url         String?
+  adherence_score   Decimal? @db.Decimal(3, 2)
+
+  user            User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  activation      ProgramActivation @relation(fields: [activation_id], references: [id], onDelete: Cascade)
+  meal_schedule   MealSchedule?     @relation(fields: [meal_schedule_id], references: [id], onDelete: SetNull)
+
+  @@index([user_id])
+  @@index([activation_id])
+  @@index([meal_schedule_id])
+  @@index([logged_at])
+  @@index([log_type])
+}
+
+model FoodItem {
+  id                      String        @id @default(uuid())
+  name                    String
+  serving_size            Decimal       @db.Decimal(8, 2)
+  serving_unit            String
+  is_cooked_weight        Boolean       @default(false)
+  calories                Decimal       @db.Decimal(10, 2)
+  protein_g               Decimal       @db.Decimal(8, 2)
+  carbs_g                 Decimal       @db.Decimal(8, 2)
+  fat_g                   Decimal       @db.Decimal(8, 2)
+  fiber_g                 Decimal?      @db.Decimal(8, 2)
+  category                FoodCategory
+  is_approved_clinical    Boolean       @default(false)
+  source                  FoodSource
+  usda_fdc_id             Int?
+  created_by              String?
+  created_at              DateTime      @default(now())
+  updated_at              DateTime      @updatedAt
+
+  @@index([name])
+  @@index([category])
+  @@index([source])
+  @@index([usda_fdc_id])
+  @@index([is_approved_clinical])
+}
+
+model DailySummary {
+  id              String   @id @default(uuid())
+  user_id         String
+  date            DateTime @db.Date
+  target_calories Decimal  @db.Decimal(10, 2)
+  actual_calories Decimal  @default(0) @db.Decimal(10, 2)
+  target_protein_g Decimal @db.Decimal(8, 2)
+  actual_protein_g Decimal @default(0) @db.Decimal(8, 2)
+  target_carbs_g  Decimal  @db.Decimal(8, 2)
+  actual_carbs_g  Decimal  @default(0) @db.Decimal(8, 2)
+  target_fat_g    Decimal  @db.Decimal(8, 2)
+  actual_fat_g    Decimal  @default(0) @db.Decimal(8, 2)
+  meals_planned   Int
+  meals_logged    Int      @default(0)
+  meals_on_plan   Int      @default(0)
+  meals_missed    Int      @default(0)
+  adherence_score Decimal  @default(0) @db.Decimal(3, 2)
+  water_oz        Decimal? @db.Decimal(8, 2)
+  day_type        String   @default("standard")
+  notes           String?
+  updated_at      DateTime @updatedAt
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, date])
+  @@index([user_id])
+  @@index([date])
+}
+
+model EventLog {
+  id              String    @id @default(uuid())
+  event_id        String
+  event_type      EventType
+  subscriber_name String
+  processed_at    DateTime  @default(now())
+  success         Boolean
+  error_message   String?
+  retry_count     Int       @default(0)
+  dead_letter     Boolean   @default(false)
+
+  @@unique([event_id, subscriber_name])
+  @@index([event_id])
+  @@index([event_type])
+  @@index([subscriber_name])
+}
+
+model SubscriberError {
+  id               String    @id @default(uuid())
+  event_id         String
+  event_type       EventType
+  subscriber_name  String
+  error_message    String
+  stack_trace      String?
+  retry_count      Int
+  created_at       DateTime  @default(now())
+
+  @@index([event_id])
+  @@index([subscriber_name])
+  @@index([created_at])
+}
+
+model ClassificationOverride {
+  id                        String             @id @default(uuid())
+  user_id                   String
+  original_classification   ClassificationType
+  override_classification   ClassificationType
+  reason                    String
+  overridden_by             String
+  overridden_at             DateTime
+  created_at                DateTime           @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([overridden_by])
+}
+
+model AuditLog {
+  id               String   @id @default(uuid())
+  user_id          String
+  action           String
+  resource_type    String
+  resource_id      String?
+  ip_address       String?
+  user_agent       String?
+  metadata         Json?
+  created_at       DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Restrict)
+
+  @@index([user_id])
+  @@index([action])
+  @@index([created_at])
+  @@index([user_id, action, created_at])
+}
