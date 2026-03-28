@@ -6,8 +6,11 @@ type ClaudeTextBlock = {
 };
 
 type ClaudeResponse = {
+  id?: string;
   content?: ClaudeTextBlock[];
   model?: string;
+  stop_reason?: string | null;
+  stop_sequence?: string | null;
   usage?: {
     input_tokens?: number;
     output_tokens?: number;
@@ -23,6 +26,9 @@ export type ClaudeTextResult = {
   model: string;
   inputTokens: number;
   outputTokens: number;
+  providerResponseId: string | null;
+  stopReason: string | null;
+  rawResponse: Record<string, unknown>;
 };
 
 export async function createClaudeTextCompletion({
@@ -79,5 +85,8 @@ export async function createClaudeTextCompletion({
     model: payload.model || getAnthropicModel(),
     inputTokens: payload.usage?.input_tokens || 0,
     outputTokens: payload.usage?.output_tokens || 0,
+    providerResponseId: payload.id || null,
+    stopReason: payload.stop_reason || null,
+    rawResponse: payload as Record<string, unknown>,
   };
 }

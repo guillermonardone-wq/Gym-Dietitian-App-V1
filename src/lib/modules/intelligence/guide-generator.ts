@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { ClassificationType } from '@prisma/client';
 import { ValidationError } from '@/lib/errors';
 import { classifyClient } from '@/lib/modules/classification/engine';
@@ -27,6 +28,26 @@ export type GuideGenerationRequest = {
   macros: GuideMacros;
   manifest: GuideManifest;
 };
+
+export type GuidePromptArtifacts = {
+  system: string;
+  prompt: string;
+  promptHash: string;
+  promptTemplateId: string | null;
+  promptTemplateVersion: number | null;
+  maxTokens: number;
+};
+
+export type GuideValidationResult = {
+  passed: boolean;
+  sectionHeadings: string[];
+  missingSectionHeadings: string[];
+  unexpectedSectionHeadings: string[];
+  characterCount: number;
+  coverageRatio: number;
+};
+
+const DEFAULT_GUIDE_SYSTEM_PROMPT = `You are the intelligence layer for The Gym Dietitian. Write a highly practical personalized nutrition guide for a single client. Keep the voice direct, supportive, and specific. Do not mention AI, prompts, or internal reasoning. Use the provided manifest section titles in order. Output clean Markdown with one level-2 heading for each section. Keep the full guide concise and useful, roughly 900 to 1200 words total. Every section should contain concrete actions, examples, and where relevant, food ideas, meal timing, and adherence guidance.`;
 
 function createDefaultClassificationInput(): ClassificationInput {
   return {
@@ -157,15 +178,21 @@ function formatSymptoms(
   );
 }
 
-export async function generateGuideWithClaude(
-  input: GuideGenerationRequest
-): Promise<{
-  content: string;
-  modelVersion: string;
-  totalTokens: number;
-}> {
-  const system = `You are the intelligence layer for The Gym Dietitian. Write a highly practical personalized nutrition guide for a single client. Keep the voice direct, supportive, and specific. Do not mention AI, prompts, or internal reasoning. Use the provided manifest section titles in order. Output clean Markdown with one level-2 heading for each section. Keep the full guide concise and useful, roughly 900 to 1200 words total. Every section should contain concrete actions, examples, and where relevant, food ideas, meal timing, and adherence guidance.`;
-
+export function buildGuideGenerationPrompt(
+  input: GuideGenerationRequest,
+  options?: {
+    systemPrompt?: string;
+    promptTemplateId?: string | null;
+    promptTemplateVersion?: number | null;
+  }
+): GuidePromptArtifacts {
+  const system = options?.systemPrompt?.trim() || DEFAULT_GUIDE_SYSTEM_PROMPT;
+  const maxTokens =
+    input.manifest.sections.length >= 24
+      ? 3800
+      : input.manifest.sections.length >= 16
+        ? 3200
+        : 2600;
   const prompt = [
     `Client name: ${input.clientName}`,
     `Classification: ${input.classification}`,
@@ -191,6 +218,7 @@ export async function generateGuideWithClaude(
       .join('\n')}`,
     'Requirements:',
     '- Start with a short title line that uses the client name.',
+    '- Include every manifest section exactly once, in order. If space is tight, keep sections concise instead of omitting them.',
     '- For the "Checklist & Macros" section, include the starter macro targets in bullet form.',
     '- Make meal-builder sections concrete with example meal combinations.',
     '- If the classification is clinical anti-inflammatory, emphasize symptom reduction, elimination strategy, and reintroduction structure.',
@@ -199,15 +227,90 @@ export async function generateGuideWithClaude(
     '- Keep each section focused and avoid repeating the same macro advice in multiple sections.',
   ].join('\n\n');
 
-  const result = await createClaudeTextCompletion({
-    system,
-    prompt,
-    maxTokens: 2200,
-  });
+  const promptHash = createHash('sha256')
+    .update(system)
+    .update('\n\n')
+    .update(prompt)
+    .digest('hex');
 
   return {
-    content: result.text,
+    system,
+    prompt,
+    promptHash,
+    promptTemplateId: options?.promptTemplateId || null,
+    promptTemplateVersion: options?.promptTemplateVersion ?? null,
+    maxTokens,
+  };
+}
+
+function normalizeHeading(value: string): string {
+  return value.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function validateGeneratedGuideContent(
+  content: string,
+  manifest: GuideManifest
+): GuideValidationResult {
+  const sectionHeadings = Array.from(
+    content.matchAll(/^##\s+(.+)$/gm),
+    (match) => match[1].trim()
+  );
+  const actualHeadings = new Set(sectionHeadings.map(normalizeHeading));
+  const expectedHeadings = manifest.sections.map((section) => section.title);
+  const expectedHeadingSet = new Set(expectedHeadings.map(normalizeHeading));
+
+  const missingSectionHeadings = expectedHeadings.filter(
+    (heading) => !actualHeadings.has(normalizeHeading(heading))
+  );
+  const unexpectedSectionHeadings = sectionHeadings.filter(
+    (heading) => !expectedHeadingSet.has(normalizeHeading(heading))
+  );
+
+  return {
+    passed: missingSectionHeadings.length === 0,
+    sectionHeadings,
+    missingSectionHeadings,
+    unexpectedSectionHeadings,
+    characterCount: content.trim().length,
+    coverageRatio:
+      manifest.sections.length === 0
+        ? 1
+        : sectionHeadings.length / manifest.sections.length,
+  };
+}
+
+export async function generateGuideWithClaude(
+  promptArtifacts: GuidePromptArtifacts
+): Promise<{
+  content: string;
+  modelVersion: string;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  providerResponseId: string | null;
+  stopReason: string | null;
+  rawResponse: Record<string, unknown>;
+}> {
+  const result = await createClaudeTextCompletion({
+    system: promptArtifacts.system,
+    prompt: promptArtifacts.prompt,
+    maxTokens: promptArtifacts.maxTokens,
+  });
+
+  const content = result.text.trim();
+
+  if (!content) {
+    throw new ValidationError('Claude returned an empty guide.');
+  }
+
+  return {
+    content,
     modelVersion: result.model,
+    inputTokens: result.inputTokens,
+    outputTokens: result.outputTokens,
     totalTokens: result.inputTokens + result.outputTokens,
+    providerResponseId: result.providerResponseId,
+    stopReason: result.stopReason,
+    rawResponse: result.rawResponse,
   };
 }
