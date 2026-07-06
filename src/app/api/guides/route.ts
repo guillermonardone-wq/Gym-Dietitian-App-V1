@@ -103,8 +103,8 @@ export async function POST(request: NextRequest) {
       intakeRecordId: z.string().uuid(),
       classification: z.enum(['STANDARD_BODY_RECOMP', 'ADVANCED_CARB_CYCLING', 'CLINICAL_ANTI_INFLAMMATORY']),
       content: z.string().min(1),
-      macros: z.record(z.unknown()).optional(),
-      manifest: z.record(z.unknown()).optional(),
+      macros: z.record(z.string(), z.unknown()).optional(),
+      manifest: z.record(z.string(), z.unknown()).optional(),
     });
 
     const validation = validateRequest(body, createGuideSchema);

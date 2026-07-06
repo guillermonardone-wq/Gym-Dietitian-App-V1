@@ -108,8 +108,8 @@ export async function PATCH(
     // Validate request body
     const updateGuideSchema = z.object({
       content: z.string().min(1),
-      macros: z.record(z.unknown()).optional(),
-      manifest: z.record(z.unknown()).optional(),
+      macros: z.record(z.string(), z.unknown()).optional(),
+      manifest: z.record(z.string(), z.unknown()).optional(),
     });
 
     const validation = validateRequest(body, updateGuideSchema);

@@ -159,11 +159,7 @@ export class IntakeService {
    * Used in auto-save scenarios
    */
   validateSection(section: string, data: unknown): boolean {
-    try {
-      return validateIntakeSection(section, data);
-    } catch {
-      return false;
-    }
+    return validateIntakeSection(section, data);
   }
 
   /**

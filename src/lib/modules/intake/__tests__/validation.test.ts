@@ -334,7 +334,7 @@ describe('Intake Validation', () => {
       });
 
       expect(errors.length).toBeGreaterThan(0);
-      expect(errors[0]).toContain('Expected number');
+      expect(errors[0].toLowerCase()).toContain('expected number');
     });
 
     it('throws error for unknown section', () => {

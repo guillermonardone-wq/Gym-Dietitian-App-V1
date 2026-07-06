@@ -3,7 +3,6 @@ export { validateIntakeSubmission, validateIntakeSection, getSectionErrors } fro
 export type {
   IntakeData,
   IntakeRecord,
-  IntakeSection,
   PersonalInfo,
   HealthHistory,
   Symptom,

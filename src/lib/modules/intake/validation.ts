@@ -135,12 +135,12 @@ export function validateIntakeSubmission(data: unknown): { valid: boolean; error
   }
 
   const errors: Record<string, string[]> = {};
-  for (const error of result.error.errors) {
-    const path = error.path.join('.');
+  for (const issue of result.error.issues) {
+    const path = issue.path.join('.');
     if (!errors[path]) {
       errors[path] = [];
     }
-    errors[path].push(error.message);
+    errors[path].push(issue.message);
   }
 
   return { valid: false, errors };
@@ -148,15 +148,28 @@ export function validateIntakeSubmission(data: unknown): { valid: boolean; error
 
 /**
  * Gets validation errors for a specific section
+ * Throws for unknown section names.
  */
 export function getSectionErrors(section: string, data: unknown): string[] {
-  try {
-    validateIntakeSection(section, data);
-    return [];
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return error.errors.map((e) => e.message);
-    }
-    return [(error as Error).message];
+  const sectionSchemas: Record<string, z.ZodSchema> = {
+    personal_info: personalInfoSchema,
+    health_history: healthHistorySchema,
+    symptom_assessment: symptomAssessmentSchema,
+    training_profile: trainingProfileSchema,
+    nutrition_history: nutritionHistorySchema,
+    lifestyle: lifestyleSchema,
+    goals: goalsSchema,
+  };
+
+  const schema = sectionSchemas[section];
+  if (!schema) {
+    throw new Error(`Unknown intake section: ${section}`);
   }
+
+  const result = schema.safeParse(data);
+  if (result.success) {
+    return [];
+  }
+
+  return result.error.issues.map((issue) => issue.message);
 }
