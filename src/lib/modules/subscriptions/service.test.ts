@@ -43,19 +43,19 @@ describe('SubscriptionService', () => {
     it('creates a subscription with beta_free default', async () => {
       const mockSubscription = {
         id: 'sub-1',
-        userId: 'user-1',
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        planType: SubscriptionPlanType.beta_free,
+        user_id: 'user-1',
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        plan_type: SubscriptionPlanType.beta_free,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
-      (db.subscription.create).mockResolvedValue(mockSubscription as jest.Mock);
+      (db.subscription.create as jest.Mock).mockResolvedValue(mockSubscription);
 
       const result = await subscriptionService.createSubscription('user-1');
 
@@ -67,19 +67,19 @@ describe('SubscriptionService', () => {
     it('creates a subscription with specified plan type', async () => {
       const mockSubscription = {
         id: 'sub-2',
-        userId: 'user-2',
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        planType: SubscriptionPlanType.premium,
+        user_id: 'user-2',
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        plan_type: SubscriptionPlanType.premium,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
-      (db.subscription.create).mockResolvedValue(mockSubscription as jest.Mock);
+      (db.subscription.create as jest.Mock).mockResolvedValue(mockSubscription);
 
       const result = await subscriptionService.createSubscription('user-2', SubscriptionPlanType.premium);
 
@@ -91,19 +91,19 @@ describe('SubscriptionService', () => {
     it('returns subscription with entitlements', async () => {
       const mockSubscription = {
         id: 'sub-3',
-        userId: 'user-3',
-        stripeCustomerId: 'cus-123',
-        stripeSubscriptionId: 'sub-stripe-123',
-        planType: SubscriptionPlanType.premium,
+        user_id: 'user-3',
+        stripe_customer_id: 'cus-123',
+        stripe_subscription_id: 'sub-stripe-123',
+        plan_type: SubscriptionPlanType.premium,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
-      (db.subscription.findUnique).mockResolvedValue(mockSubscription as jest.Mock);
+      (db.subscription.findUnique as jest.Mock).mockResolvedValue(mockSubscription);
 
       const result = await subscriptionService.getSubscription('user-3');
 
@@ -113,7 +113,7 @@ describe('SubscriptionService', () => {
     });
 
     it('returns null when subscription not found', async () => {
-      (db.subscription.findUnique).mockResolvedValue(null as jest.Mock);
+      (db.subscription.findUnique as jest.Mock).mockResolvedValue(null);
 
       const result = await subscriptionService.getSubscription('nonexistent-user');
 
@@ -125,25 +125,25 @@ describe('SubscriptionService', () => {
     it('updates subscription plan type', async () => {
       const originalSubscription = {
         id: 'sub-4',
-        userId: 'user-4',
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        planType: SubscriptionPlanType.starter,
+        user_id: 'user-4',
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        plan_type: SubscriptionPlanType.starter,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
       const updatedSubscription = {
         ...originalSubscription,
-        planType: SubscriptionPlanType.premium,
-        updatedAt: new Date(),
+        plan_type: SubscriptionPlanType.premium,
+        updated_at: new Date(),
       };
 
-      (db.subscription.update).mockResolvedValue(updatedSubscription as jest.Mock);
+      (db.subscription.update as jest.Mock).mockResolvedValue(updatedSubscription);
 
       const result = await subscriptionService.updateSubscription('sub-4', {
         planType: SubscriptionPlanType.premium,
@@ -155,19 +155,19 @@ describe('SubscriptionService', () => {
     it('updates stripe IDs', async () => {
       const updatedSubscription = {
         id: 'sub-5',
-        userId: 'user-5',
-        stripeCustomerId: 'cus-new-456',
-        stripeSubscriptionId: 'sub-stripe-456',
-        planType: SubscriptionPlanType.premium,
+        user_id: 'user-5',
+        stripe_customer_id: 'cus-new-456',
+        stripe_subscription_id: 'sub-stripe-456',
+        plan_type: SubscriptionPlanType.premium,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
-      (db.subscription.update).mockResolvedValue(updatedSubscription as jest.Mock);
+      (db.subscription.update as jest.Mock).mockResolvedValue(updatedSubscription);
 
       const result = await subscriptionService.updateSubscription('sub-5', {
         stripeCustomerId: 'cus-new-456',
@@ -183,19 +183,19 @@ describe('SubscriptionService', () => {
     it('sets canceled status and timestamp', async () => {
       const canceledSubscription = {
         id: 'sub-6',
-        userId: 'user-6',
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        planType: SubscriptionPlanType.premium,
+        user_id: 'user-6',
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        plan_type: SubscriptionPlanType.premium,
         status: SubscriptionStatus.canceled,
-        startedAt: new Date(),
-        currentPeriodEnd: null,
-        canceledAt: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        current_period_end: null,
+        canceled_at: new Date(),
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
-      (db.subscription.update).mockResolvedValue(canceledSubscription as jest.Mock);
+      (db.subscription.update as jest.Mock).mockResolvedValue(canceledSubscription);
 
       const result = await subscriptionService.cancelSubscription('sub-6');
 
@@ -208,26 +208,26 @@ describe('SubscriptionService', () => {
     it('updates subscription by user ID', async () => {
       const originalSubscription = {
         id: 'sub-7',
-        userId: 'user-7',
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        planType: SubscriptionPlanType.starter,
+        user_id: 'user-7',
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        plan_type: SubscriptionPlanType.starter,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
       const updatedSubscription = {
         ...originalSubscription,
-        planType: SubscriptionPlanType.premium,
-        updatedAt: new Date(),
+        plan_type: SubscriptionPlanType.premium,
+        updated_at: new Date(),
       };
 
-      (db.subscription.findUnique).mockResolvedValue(originalSubscription as jest.Mock);
-      (db.subscription.update).mockResolvedValue(updatedSubscription as jest.Mock);
+      (db.subscription.findUnique as jest.Mock).mockResolvedValue(originalSubscription);
+      (db.subscription.update as jest.Mock).mockResolvedValue(updatedSubscription);
 
       const result = await subscriptionService.updateSubscriptionByUserId('user-7', {
         planType: SubscriptionPlanType.premium,
@@ -237,7 +237,7 @@ describe('SubscriptionService', () => {
     });
 
     it('throws error when subscription not found', async () => {
-      (db.subscription.findUnique).mockResolvedValue(null as jest.Mock);
+      (db.subscription.findUnique as jest.Mock).mockResolvedValue(null);
 
       await expect(
         subscriptionService.updateSubscriptionByUserId('nonexistent-user', {
@@ -251,27 +251,27 @@ describe('SubscriptionService', () => {
     it('cancels subscription by user ID', async () => {
       const originalSubscription = {
         id: 'sub-8',
-        userId: 'user-8',
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        planType: SubscriptionPlanType.premium,
+        user_id: 'user-8',
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        plan_type: SubscriptionPlanType.premium,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
       const canceledSubscription = {
         ...originalSubscription,
         status: SubscriptionStatus.canceled,
-        canceledAt: new Date(),
-        updatedAt: new Date(),
+        canceled_at: new Date(),
+        updated_at: new Date(),
       };
 
-      (db.subscription.findUnique).mockResolvedValue(originalSubscription as jest.Mock);
-      (db.subscription.update).mockResolvedValue(canceledSubscription as jest.Mock);
+      (db.subscription.findUnique as jest.Mock).mockResolvedValue(originalSubscription);
+      (db.subscription.update as jest.Mock).mockResolvedValue(canceledSubscription);
 
       const result = await subscriptionService.cancelSubscriptionByUserId('user-8');
 

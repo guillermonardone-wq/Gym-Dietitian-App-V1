@@ -418,15 +418,19 @@ export async function POST(request: NextRequest) {
       | null = null;
 
     try {
-      generated = await generateGuideWithClaude(promptArtifacts);
-      validationResult = validateGeneratedGuideContent(
-        generated.content,
+      // Locals keep TS narrowing inside the transaction closure below;
+      // the outer lets feed persistGuideGenerationFailure on error.
+      const generatedGuide = await generateGuideWithClaude(promptArtifacts);
+      generated = generatedGuide;
+      const guideValidation = validateGeneratedGuideContent(
+        generatedGuide.content,
         context.manifest
       );
+      validationResult = guideValidation;
 
       if (
-        validationResult.characterCount < 500 ||
-        validationResult.sectionHeadings.length === 0
+        guideValidation.characterCount < 500 ||
+        guideValidation.sectionHeadings.length === 0
       ) {
         throw new ValidationError(
           'Generated guide failed minimum validation checks.'
@@ -442,12 +446,12 @@ export async function POST(request: NextRequest) {
             intake_record_id: intake.id,
             classification: context.classification,
             status: 'draft',
-            content: generated.content,
+            content: generatedGuide.content,
             macros: macros as unknown as Prisma.InputJsonObject,
             manifest: context.manifest as unknown as Prisma.InputJsonObject,
-            model_version: generated.modelVersion,
+            model_version: generatedGuide.modelVersion,
             generation_duration_ms: generationDurationMs,
-            total_tokens: generated.totalTokens,
+            total_tokens: generatedGuide.totalTokens,
           },
           select: {
             id: true,
@@ -463,7 +467,7 @@ export async function POST(request: NextRequest) {
             guide_id: guide.id,
             generation_job_id: generationJob.id,
             version: 1,
-            content: generated.content,
+            content: generatedGuide.content,
             macros: macros as unknown as Prisma.InputJsonObject,
             status: 'draft',
             created_by: user.id,
@@ -498,16 +502,16 @@ export async function POST(request: NextRequest) {
           data: {
             guide_id: guide.id,
             status: 'completed',
-            model_version: generated.modelVersion,
-            raw_response: generated.rawResponse as Prisma.InputJsonValue,
-            parsed_content: generated.content,
+            model_version: generatedGuide.modelVersion,
+            raw_response: generatedGuide.rawResponse as Prisma.InputJsonValue,
+            parsed_content: generatedGuide.content,
             validation_result:
-              validationResult as unknown as Prisma.InputJsonObject,
-            provider_response_id: generated.providerResponseId || undefined,
-            stop_reason: generated.stopReason || undefined,
-            input_tokens: generated.inputTokens,
-            output_tokens: generated.outputTokens,
-            total_tokens: generated.totalTokens,
+              guideValidation as unknown as Prisma.InputJsonObject,
+            provider_response_id: generatedGuide.providerResponseId || undefined,
+            stop_reason: generatedGuide.stopReason || undefined,
+            input_tokens: generatedGuide.inputTokens,
+            output_tokens: generatedGuide.outputTokens,
+            total_tokens: generatedGuide.totalTokens,
             completed_at: new Date(),
             duration_ms: generationDurationMs,
           },
@@ -527,11 +531,11 @@ export async function POST(request: NextRequest) {
           guideGenerationJobId: generationJob.id,
           classification: context.classification,
           generationDurationMs,
-          modelVersion: generated.modelVersion,
-          totalTokens: generated.totalTokens,
+          modelVersion: generatedGuide.modelVersion,
+          totalTokens: generatedGuide.totalTokens,
           promptTemplateVersion: promptArtifacts.promptTemplateVersion,
-          validationPassed: validationResult.passed,
-          missingSectionCount: validationResult.missingSectionHeadings.length,
+          validationPassed: guideValidation.passed,
+          missingSectionCount: guideValidation.missingSectionHeadings.length,
         },
         request
       );
@@ -543,7 +547,7 @@ export async function POST(request: NextRequest) {
           guideGenerationJobId: generationJob.id,
           classification: context.classification,
           generationDurationMs,
-          modelVersion: generated.modelVersion,
+          modelVersion: generatedGuide.modelVersion,
         },
         'Guide generated through intelligence layer'
       );

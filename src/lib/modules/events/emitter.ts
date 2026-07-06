@@ -163,7 +163,9 @@ class EventEmitter {
           continue;
         }
 
-        // Max retries exceeded - mark as dead letter
+        // Max retries exceeded - mark as dead letter.
+        // retry_count records retries performed (first attempt is retry 0),
+        // matching the success path above.
         await prisma.eventLog.create({
           data: {
             event_id: event.event_id,
@@ -171,7 +173,7 @@ class EventEmitter {
             subscriber_name: subscriberName,
             success: false,
             error_message: lastError.message,
-            retry_count: retryCount + 1,
+            retry_count: retryCount,
             dead_letter: true,
           },
         });
@@ -182,7 +184,7 @@ class EventEmitter {
           subscriber_name: subscriberName,
           success: false,
           error: lastError.message,
-          retry_count: retryCount + 1,
+          retry_count: retryCount,
           dead_letter: true,
           processed_at: new Date(),
         };

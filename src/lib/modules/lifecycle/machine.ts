@@ -5,7 +5,7 @@
  */
 
 import { prisma } from '@/lib/db';
-import { ClientLifecycleState, TransitionRequest, TransitionResult, StateDescription } from './types';
+import { ClientLifecycleState, TransitionResult, StateDescription } from './types';
 
 /**
  * Define all valid state transitions
@@ -124,7 +124,8 @@ export async function transition(
     throw new Error(`User ${userId} not found`);
   }
 
-  const currentState = user.client_lifecycle_state;
+  // Prisma's generated enum and the local FSM enum share the same string values
+  const currentState = user.client_lifecycle_state as ClientLifecycleState | null;
   if (!currentState) {
     throw new Error(`User ${userId} has no current lifecycle state`);
   }
@@ -137,8 +138,7 @@ export async function transition(
   }
 
   // Update user state
-  const startTime = Date.now();
-  const updatedUser = await prisma.user.update({
+  await prisma.user.update({
     where: { id: userId },
     data: {
       client_lifecycle_state: targetState,

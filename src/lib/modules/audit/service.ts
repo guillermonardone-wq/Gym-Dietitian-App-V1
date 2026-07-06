@@ -8,6 +8,7 @@
  * - Records WHO accessed WHAT and WHEN, but never the actual content
  */
 
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import {
   AuditAction,
@@ -45,7 +46,7 @@ export class AuditService {
         resource_id: resourceId,
         ip_address: ipAddress,
         user_agent: userAgent,
-        metadata: metadata || null,
+        metadata: metadata ? (metadata as Prisma.InputJsonObject) : undefined,
       },
     });
 

@@ -24,14 +24,14 @@ describe('IntakeService', () => {
     it('creates a new intake record with version 1', async () => {
       const mockRecord = {
         id: 'intake-1',
-        userId: 'user-1',
+        user_id: 'user-1',
         version: 1,
         data: {},
         classification: null,
         macros: null,
-        submittedAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        submitted_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
       (db.intakeRecord.create as jest.Mock).mockResolvedValue(mockRecord );
@@ -49,14 +49,14 @@ describe('IntakeService', () => {
     it('updates intake data and increments version', async () => {
       const originalRecord = {
         id: 'intake-1',
-        userId: 'user-1',
+        user_id: 'user-1',
         version: 1,
         data: { personalInfo: { firstName: 'John' } },
         classification: null,
         macros: null,
-        submittedAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        submitted_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
       const updatedRecord = {
@@ -65,7 +65,7 @@ describe('IntakeService', () => {
         data: {
           personalInfo: { firstName: 'John', lastName: 'Doe' },
         },
-        updatedAt: new Date(),
+        updated_at: new Date(),
       };
 
       (db.intakeRecord.findUnique as jest.Mock).mockResolvedValue(originalRecord );
@@ -92,14 +92,14 @@ describe('IntakeService', () => {
     it('throws error on validation failure', async () => {
       const mockRecord = {
         id: 'intake-1',
-        userId: 'user-1',
+        user_id: 'user-1',
         version: 1,
         data: {},
         classification: null,
         macros: null,
-        submittedAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        submitted_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
       (db.intakeRecord.findUnique as jest.Mock).mockResolvedValue(mockRecord );
@@ -117,7 +117,7 @@ describe('IntakeService', () => {
     it('submits intake and stores classification', async () => {
       const mockRecord = {
         id: 'intake-1',
-        userId: 'user-1',
+        user_id: 'user-1',
         version: 1,
         data: {
           personalInfo: { firstName: 'John', lastName: 'Doe' },
@@ -125,9 +125,9 @@ describe('IntakeService', () => {
         },
         classification: null,
         macros: null,
-        submittedAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        submitted_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
       const submittedRecord = {
@@ -139,7 +139,7 @@ describe('IntakeService', () => {
           carbsG: 250,
           fatG: 83,
         },
-        submittedAt: new Date(),
+        submitted_at: new Date(),
       };
 
       (db.intakeRecord.findUnique as jest.Mock).mockResolvedValue(mockRecord );
@@ -163,14 +163,14 @@ describe('IntakeService', () => {
     it('returns most recent intake record', async () => {
       const mockRecord = {
         id: 'intake-1',
-        userId: 'user-1',
+        user_id: 'user-1',
         version: 2,
         data: { personalInfo: { firstName: 'John' } },
         classification: 'STANDARD_BODY_RECOMP',
         macros: { dailyCalories: 2500, proteinG: 200, carbsG: 250, fatG: 83 },
-        submittedAt: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        submitted_at: new Date(),
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
       (db.intakeRecord.findFirst as jest.Mock).mockResolvedValue(mockRecord );
@@ -194,14 +194,14 @@ describe('IntakeService', () => {
     it('returns specific intake record', async () => {
       const mockRecord = {
         id: 'intake-1',
-        userId: 'user-1',
+        user_id: 'user-1',
         version: 1,
         data: { personalInfo: { firstName: 'John' } },
         classification: null,
         macros: null,
-        submittedAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        submitted_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       };
 
       (db.intakeRecord.findUnique as jest.Mock).mockResolvedValue(mockRecord );
@@ -226,25 +226,25 @@ describe('IntakeService', () => {
       const mockRecords = [
         {
           id: 'intake-1',
-          userId: 'user-1',
+          user_id: 'user-1',
           version: 2,
           data: { personalInfo: { firstName: 'John' } },
           classification: 'STANDARD_BODY_RECOMP',
           macros: { dailyCalories: 2500, proteinG: 200, carbsG: 250, fatG: 83 },
-          submittedAt: new Date(),
-          createdAt: new Date('2024-01-01'),
-          updatedAt: new Date(),
+          submitted_at: new Date(),
+          created_at: new Date('2024-01-01'),
+          updated_at: new Date(),
         },
         {
           id: 'intake-2',
-          userId: 'user-1',
+          user_id: 'user-1',
           version: 1,
           data: { personalInfo: { firstName: 'Jane' } },
           classification: null,
           macros: null,
-          submittedAt: null,
-          createdAt: new Date('2024-01-02'),
-          updatedAt: new Date(),
+          submitted_at: null,
+          created_at: new Date('2024-01-02'),
+          updated_at: new Date(),
         },
       ];
 

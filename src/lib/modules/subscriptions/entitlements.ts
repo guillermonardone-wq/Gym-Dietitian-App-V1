@@ -1,4 +1,4 @@
-import { SubscriptionStatus } from '@prisma/client';
+import { GuideStatus, SubscriptionStatus } from '@prisma/client';
 import { prisma as db } from '@/lib/db';
 import type { Feature, EntitlementMap, EntitlementCheckResult } from './types';
 
@@ -63,7 +63,7 @@ const FEATURE_LIMITS: FeatureLimit[] = [
     limit: 1,
     counter: async (userId: string) => {
       const count = await db.guide.count({
-        where: { userId },
+        where: { user_id: userId },
       });
       return count;
     },
@@ -75,8 +75,8 @@ const FEATURE_LIMITS: FeatureLimit[] = [
     counter: async (userId: string) => {
       const count = await db.guide.count({
         where: {
-          userId,
-          status: 'active',
+          user_id: userId,
+          status: { not: GuideStatus.archived },
         },
       });
       return count;
@@ -92,7 +92,7 @@ export class EntitlementService {
   async checkEntitlement(userId: string, feature: Feature): Promise<EntitlementCheckResult> {
     // Get user's subscription
     const subscription = await db.subscription.findUnique({
-      where: { userId },
+      where: { user_id: userId },
     });
 
     if (!subscription) {
@@ -111,17 +111,17 @@ export class EntitlementService {
     }
 
     // Check if feature is in the plan
-    const planFeatures = FEATURE_MATRIX[subscription.planType];
+    const planFeatures = FEATURE_MATRIX[subscription.plan_type];
     if (!planFeatures || !planFeatures.has(feature)) {
       return {
         allowed: false,
-        reason: `This feature requires a ${subscription.planType} subscription or higher`,
+        reason: `This feature requires a ${subscription.plan_type} subscription or higher`,
       };
     }
 
     // Check feature limits
     const limit = FEATURE_LIMITS.find(
-      (fl) => fl.feature === feature && fl.planType === subscription.planType
+      (fl) => fl.feature === feature && fl.planType === subscription.plan_type
     );
 
     if (limit) {
@@ -156,7 +156,7 @@ export class EntitlementService {
    */
   async getEntitlements(userId: string): Promise<EntitlementMap> {
     const subscription = await db.subscription.findUnique({
-      where: { userId },
+      where: { user_id: userId },
     });
 
     const entitlements: EntitlementMap = {
@@ -176,7 +176,7 @@ export class EntitlementService {
     }
 
     // Get all features for this plan
-    const planFeatures = FEATURE_MATRIX[subscription.planType] || new Set<Feature>();
+    const planFeatures = FEATURE_MATRIX[subscription.plan_type] || new Set<Feature>();
 
     // Check each feature including limits
     for (const feature of Object.keys(entitlements) as Feature[]) {
@@ -187,7 +187,7 @@ export class EntitlementService {
 
       // Check feature limits
       const limit = FEATURE_LIMITS.find(
-        (fl) => fl.feature === feature && fl.planType === subscription.planType
+        (fl) => fl.feature === feature && fl.planType === subscription.plan_type
       );
 
       if (limit) {

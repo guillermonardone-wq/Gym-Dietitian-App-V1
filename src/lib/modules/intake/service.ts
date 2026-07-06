@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma as db } from '@/lib/db';
 import { validateIntakeSubmission, validateIntakeSection } from './validation';
 import type { IntakeData, IntakeRecord, SubmitIntakeResult } from './types';
@@ -6,7 +7,7 @@ import type { IntakeData, IntakeRecord, SubmitIntakeResult } from './types';
  * Classification engine - determines classification based on intake data
  * This is a placeholder that should be replaced with actual classification logic
  */
-async function classifyIntake(data: IntakeData): Promise<any> {
+async function classifyIntake(_data: IntakeData): Promise<any> {
   // TODO: Implement actual classification logic based on intake data
   // For now, return a default classification
   return {
@@ -27,7 +28,7 @@ export class IntakeService {
   async createIntakeRecord(userId: string): Promise<IntakeRecord> {
     const record = await db.intakeRecord.create({
       data: {
-        userId,
+        user_id: userId,
         version: 1,
         data: {},
       },
@@ -65,11 +66,10 @@ export class IntakeService {
     const updated = await db.intakeRecord.update({
       where: { id: intakeId },
       data: {
-        data: mergedData,
+        data: mergedData as Prisma.InputJsonObject,
         version: {
           increment: 1,
         },
-        updatedAt: new Date(),
       },
     });
 
@@ -105,8 +105,7 @@ export class IntakeService {
       data: {
         classification: classificationResult.classification,
         macros: classificationResult.macros,
-        submittedAt: new Date(),
-        updatedAt: new Date(),
+        submitted_at: new Date(),
       },
     });
 
@@ -122,8 +121,8 @@ export class IntakeService {
    */
   async getLatestIntake(userId: string): Promise<IntakeRecord | null> {
     const record = await db.intakeRecord.findFirst({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
+      where: { user_id: userId },
+      orderBy: { created_at: 'desc' },
     });
 
     if (!record) return null;
@@ -147,8 +146,8 @@ export class IntakeService {
    */
   async getIntakesByUser(userId: string): Promise<IntakeRecord[]> {
     const records = await db.intakeRecord.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
+      where: { user_id: userId },
+      orderBy: { created_at: 'desc' },
     });
 
     return records.map((record) => this.formatIntakeRecord(record));
@@ -168,14 +167,14 @@ export class IntakeService {
   private formatIntakeRecord(record: any): IntakeRecord {
     return {
       id: record.id,
-      userId: record.userId,
+      userId: record.user_id,
       version: record.version,
       data: record.data as IntakeData,
       classification: record.classification,
       macros: record.macros,
-      submittedAt: record.submittedAt,
-      createdAt: record.createdAt,
-      updatedAt: record.updatedAt,
+      submittedAt: record.submitted_at,
+      createdAt: record.created_at,
+      updatedAt: record.updated_at,
     };
   }
 }

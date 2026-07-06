@@ -63,7 +63,7 @@ function hasPermission(role: UserRole, permission: Permission): boolean {
 function requirePermission(
   role: UserRole,
   permission: Permission,
-  userId?: string
+  _userId?: string
 ): void {
   if (!hasPermission(role, permission)) {
     throw new ForbiddenError(
@@ -78,7 +78,7 @@ function requirePermission(
 function requireRole(
   userRole: UserRole,
   requiredRole: UserRole,
-  userId?: string
+  _userId?: string
 ): void {
   if (userRole !== requiredRole) {
     throw new UnauthorizedError(

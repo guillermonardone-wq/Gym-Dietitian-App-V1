@@ -26,19 +26,19 @@ describe('EntitlementService', () => {
 
       (db.subscription.findUnique as jest.Mock).mockResolvedValue({
         id: 'sub-1',
-        userId,
-        planType: SubscriptionPlanType.beta_free,
+        user_id: userId,
+        plan_type: SubscriptionPlanType.beta_free,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       });
 
-      (db.guide.count).mockResolvedValue(0 as jest.Mock);
+      (db.guide.count as jest.Mock).mockResolvedValue(0);
 
       const result = await entitlementService.checkEntitlement(userId, 'guide_generation');
       expect(result.allowed).toBe(true);
@@ -49,19 +49,19 @@ describe('EntitlementService', () => {
 
       (db.subscription.findUnique as jest.Mock).mockResolvedValue({
         id: 'sub-2',
-        userId,
-        planType: SubscriptionPlanType.beta_free,
+        user_id: userId,
+        plan_type: SubscriptionPlanType.beta_free,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       });
 
-      (db.guide.count).mockResolvedValue(1 as jest.Mock);
+      (db.guide.count as jest.Mock).mockResolvedValue(1);
 
       const result = await entitlementService.checkEntitlement(userId, 'guide_generation');
       expect(result.allowed).toBe(false);
@@ -73,16 +73,16 @@ describe('EntitlementService', () => {
 
       (db.subscription.findUnique as jest.Mock).mockResolvedValue({
         id: 'sub-3',
-        userId,
-        planType: SubscriptionPlanType.beta_free,
+        user_id: userId,
+        plan_type: SubscriptionPlanType.beta_free,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       });
 
       const result = await entitlementService.checkEntitlement(userId, 'guide_regeneration');
@@ -95,19 +95,19 @@ describe('EntitlementService', () => {
 
       (db.subscription.findUnique as jest.Mock).mockResolvedValue({
         id: 'sub-4',
-        userId,
-        planType: SubscriptionPlanType.starter,
+        user_id: userId,
+        plan_type: SubscriptionPlanType.starter,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       });
 
-      (db.guide.count).mockResolvedValue(0 as jest.Mock);
+      (db.guide.count as jest.Mock).mockResolvedValue(0);
 
       const result = await entitlementService.checkEntitlement(userId, 'guide_generation');
       expect(result.allowed).toBe(true);
@@ -118,16 +118,16 @@ describe('EntitlementService', () => {
 
       (db.subscription.findUnique as jest.Mock).mockResolvedValue({
         id: 'sub-5',
-        userId,
-        planType: SubscriptionPlanType.premium,
+        user_id: userId,
+        plan_type: SubscriptionPlanType.premium,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       });
 
       const result = await entitlementService.checkEntitlement(userId, 'guide_regeneration');
@@ -139,16 +139,16 @@ describe('EntitlementService', () => {
 
       (db.subscription.findUnique as jest.Mock).mockResolvedValue({
         id: 'sub-6',
-        userId,
-        planType: SubscriptionPlanType.beta_free,
+        user_id: userId,
+        plan_type: SubscriptionPlanType.beta_free,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       });
 
       const result = await entitlementService.checkEntitlement(userId, 'ai_coaching_chat');
@@ -160,16 +160,16 @@ describe('EntitlementService', () => {
 
       (db.subscription.findUnique as jest.Mock).mockResolvedValue({
         id: 'sub-7',
-        userId,
-        planType: SubscriptionPlanType.premium,
+        user_id: userId,
+        plan_type: SubscriptionPlanType.premium,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       });
 
       const features: Array<'guide_generation' | 'ai_coaching_chat' | 'guide_regeneration' | 'weekly_sandra_note' | 'priority_support' | 'guide_pdf_download' | 'program_activation' | 'food_logging' | 'adherence_dashboard'> = [
@@ -195,16 +195,16 @@ describe('EntitlementService', () => {
 
       (db.subscription.findUnique as jest.Mock).mockResolvedValue({
         id: 'sub-8',
-        userId,
-        planType: SubscriptionPlanType.premium,
+        user_id: userId,
+        plan_type: SubscriptionPlanType.premium,
         status: SubscriptionStatus.canceled,
-        startedAt: new Date(),
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        currentPeriodEnd: null,
-        canceledAt: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        current_period_end: null,
+        canceled_at: new Date(),
+        created_at: new Date(),
+        updated_at: new Date(),
       });
 
       const result = await entitlementService.checkEntitlement(userId, 'guide_generation');
@@ -217,16 +217,16 @@ describe('EntitlementService', () => {
 
       (db.subscription.findUnique as jest.Mock).mockResolvedValue({
         id: 'sub-9',
-        userId,
-        planType: SubscriptionPlanType.premium,
+        user_id: userId,
+        plan_type: SubscriptionPlanType.premium,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       });
 
       const result = await entitlementService.checkEntitlement(userId, 'food_logging');
@@ -236,7 +236,7 @@ describe('EntitlementService', () => {
     it('no subscription blocks all features', async () => {
       const userId = 'test-user-10';
 
-      (db.subscription.findUnique).mockResolvedValue(null as jest.Mock);
+      (db.subscription.findUnique as jest.Mock).mockResolvedValue(null);
 
       const result = await entitlementService.checkEntitlement(userId, 'guide_generation');
       expect(result.allowed).toBe(false);
@@ -248,7 +248,7 @@ describe('EntitlementService', () => {
     it('throws error when not entitled', async () => {
       const userId = 'test-user-11';
 
-      (db.subscription.findUnique).mockResolvedValue(null as jest.Mock);
+      (db.subscription.findUnique as jest.Mock).mockResolvedValue(null);
 
       await expect(entitlementService.requireEntitlement(userId, 'guide_generation')).rejects.toThrow();
     });
@@ -258,16 +258,16 @@ describe('EntitlementService', () => {
 
       (db.subscription.findUnique as jest.Mock).mockResolvedValue({
         id: 'sub-12',
-        userId,
-        planType: SubscriptionPlanType.premium,
+        user_id: userId,
+        plan_type: SubscriptionPlanType.premium,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       });
 
       await expect(entitlementService.requireEntitlement(userId, 'guide_generation')).resolves.not.toThrow();
@@ -278,7 +278,7 @@ describe('EntitlementService', () => {
     it('returns empty entitlements for user without subscription', async () => {
       const userId = 'test-user-13';
 
-      (db.subscription.findUnique).mockResolvedValue(null as jest.Mock);
+      (db.subscription.findUnique as jest.Mock).mockResolvedValue(null);
 
       const entitlements = await entitlementService.getEntitlements(userId);
 
@@ -292,19 +292,19 @@ describe('EntitlementService', () => {
 
       (db.subscription.findUnique as jest.Mock).mockResolvedValue({
         id: 'sub-14',
-        userId,
-        planType: SubscriptionPlanType.beta_free,
+        user_id: userId,
+        plan_type: SubscriptionPlanType.beta_free,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       });
 
-      (db.guide.count).mockResolvedValue(0 as jest.Mock);
+      (db.guide.count as jest.Mock).mockResolvedValue(0);
 
       const entitlements = await entitlementService.getEntitlements(userId);
 
@@ -319,16 +319,16 @@ describe('EntitlementService', () => {
 
       (db.subscription.findUnique as jest.Mock).mockResolvedValue({
         id: 'sub-15',
-        userId,
-        planType: SubscriptionPlanType.premium,
+        user_id: userId,
+        plan_type: SubscriptionPlanType.premium,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-        currentPeriodEnd: null,
-        canceledAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        started_at: new Date(),
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        current_period_end: null,
+        canceled_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       });
 
       const entitlements = await entitlementService.getEntitlements(userId);

@@ -1,12 +1,13 @@
-import { GuideStatus } from '@prisma/client';
+import { GuideStatus, Prisma } from '@prisma/client';
 import { prisma as db } from '@/lib/db';
 import { getGuideManifest } from './manifest';
 import type {
   CreateGuideInput,
   GuideWithVersions,
   GuideVersion,
+  GuideMacros,
+  GuideManifest,
   LockGuideInput,
-  QualityScores,
   ScoreGuideInput,
   UpdateGuideDraftInput,
 } from './types';
@@ -21,28 +22,28 @@ export class GuideService {
     // Create guide and its first version in a transaction
     const guide = await db.guide.create({
       data: {
-        userId: input.userId,
-        intakeRecordId: input.intakeRecordId,
+        user_id: input.userId,
+        intake_record_id: input.intakeRecordId,
         classification: input.classification,
         status: GuideStatus.draft,
         content: input.content,
-        macros: input.macros,
-        manifest: manifest,
-        modelVersion: input.modelVersion,
-        generationDurationMs: input.generationDurationMs,
-        totalTokens: input.totalTokens,
-        guideVersions: {
+        macros: input.macros as unknown as Prisma.InputJsonObject,
+        manifest: manifest as unknown as Prisma.InputJsonObject,
+        model_version: input.modelVersion,
+        generation_duration_ms: input.generationDurationMs,
+        total_tokens: input.totalTokens,
+        guide_versions: {
           create: {
             version: 1,
             content: input.content,
-            macros: input.macros,
+            macros: input.macros as unknown as Prisma.InputJsonObject,
             status: GuideStatus.draft,
-            createdBy: input.userId,
+            created_by: input.userId,
           },
         },
       },
       include: {
-        guideVersions: {
+        guide_versions: {
           orderBy: { version: 'asc' },
         },
       },
@@ -58,7 +59,7 @@ export class GuideService {
     const guide = await db.guide.findUnique({
       where: { id: guideId },
       include: {
-        guideVersions: {
+        guide_versions: {
           orderBy: { version: 'asc' },
         },
       },
@@ -73,13 +74,13 @@ export class GuideService {
    */
   async getGuidesByUser(userId: string): Promise<GuideWithVersions[]> {
     const guides = await db.guide.findMany({
-      where: { userId },
+      where: { user_id: userId },
       include: {
-        guideVersions: {
+        guide_versions: {
           orderBy: { version: 'asc' },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { created_at: 'desc' },
     });
 
     return guides.map((guide) => this.formatGuideWithVersions(guide));
@@ -90,20 +91,11 @@ export class GuideService {
    */
   async getGuideVersions(guideId: string): Promise<GuideVersion[]> {
     const versions = await db.guideVersion.findMany({
-      where: { guideId },
+      where: { guide_id: guideId },
       orderBy: { version: 'asc' },
     });
 
-    return versions.map((v) => ({
-      id: v.id,
-      guideId: v.guideId,
-      version: v.version,
-      content: v.content,
-      macros: v.macros as unknown as Record<string, number>,
-      status: v.status,
-      createdBy: v.createdBy,
-      createdAt: v.createdAt,
-    }));
+    return versions.map((v) => this.formatGuideVersion(v));
   }
 
   /**
@@ -114,7 +106,7 @@ export class GuideService {
     const guide = await db.guide.findUnique({
       where: { id: input.guideId },
       include: {
-        guideVersions: {
+        guide_versions: {
           orderBy: { version: 'desc' },
           take: 1,
         },
@@ -129,27 +121,27 @@ export class GuideService {
       throw new Error(`Cannot update guide with status: ${guide.status}`);
     }
 
-    const nextVersion = (guide.guideVersions[0]?.version ?? 0) + 1;
-    const macros = input.macros ?? (guide.macros as unknown as Record<string, number>);
+    const nextVersion = (guide.guide_versions[0]?.version ?? 0) + 1;
+    const macros =
+      input.macros ?? (guide.macros as unknown as Record<string, number>);
 
     const updated = await db.guide.update({
       where: { id: input.guideId },
       data: {
         content: input.content,
-        macros,
-        updatedAt: new Date(),
-        guideVersions: {
+        macros: macros as unknown as Prisma.InputJsonObject,
+        guide_versions: {
           create: {
             version: nextVersion,
             content: input.content,
-            macros,
+            macros: macros as unknown as Prisma.InputJsonObject,
             status: GuideStatus.draft,
-            createdBy: guide.userId,
+            created_by: guide.user_id,
           },
         },
       },
       include: {
-        guideVersions: {
+        guide_versions: {
           orderBy: { version: 'asc' },
         },
       },
@@ -166,7 +158,7 @@ export class GuideService {
     const guide = await db.guide.findUnique({
       where: { id: input.guideId },
       include: {
-        guideVersions: {
+        guide_versions: {
           orderBy: { version: 'desc' },
           take: 1,
         },
@@ -177,27 +169,26 @@ export class GuideService {
       throw new Error(`Guide not found: ${input.guideId}`);
     }
 
-    const nextVersion = (guide.guideVersions[0]?.version ?? 0) + 1;
+    const nextVersion = (guide.guide_versions[0]?.version ?? 0) + 1;
 
     const locked = await db.guide.update({
       where: { id: input.guideId },
       data: {
         status: GuideStatus.locked,
-        lockedAt: new Date(),
-        lockedBy: input.lockedBy,
-        updatedAt: new Date(),
-        guideVersions: {
+        locked_at: new Date(),
+        locked_by: input.lockedBy,
+        guide_versions: {
           create: {
             version: nextVersion,
             content: guide.content,
-            macros: guide.macros,
+            macros: guide.macros as Prisma.InputJsonValue,
             status: GuideStatus.locked,
-            createdBy: input.lockedBy,
+            created_by: input.lockedBy,
           },
         },
       },
       include: {
-        guideVersions: {
+        guide_versions: {
           orderBy: { version: 'asc' },
         },
       },
@@ -212,12 +203,12 @@ export class GuideService {
   async scoreGuide(input: ScoreGuideInput): Promise<void> {
     await db.guideQualityScore.create({
       data: {
-        guideId: input.guideId,
-        guideVersionId: input.guideVersionId,
-        scoredBy: input.scoredBy,
-        macroAccuracy: input.scores.macroAccuracy,
-        clinicalCorrectness: input.scores.clinicalCorrectness,
-        voiceMatch: input.scores.voiceMatch,
+        guide_id: input.guideId,
+        guide_version_id: input.guideVersionId,
+        scored_by: input.scoredBy,
+        macro_accuracy: input.scores.macroAccuracy,
+        clinical_correctness: input.scores.clinicalCorrectness,
+        voice_match: input.scores.voiceMatch,
         completeness: input.scores.completeness,
         actionability: input.scores.actionability,
         notes: input.scores.notes,
@@ -226,35 +217,44 @@ export class GuideService {
   }
 
   /**
+   * Helper to format a raw guide version row to the typed response
+   */
+  private formatGuideVersion(v: any): GuideVersion {
+    return {
+      id: v.id,
+      guideId: v.guide_id,
+      version: v.version,
+      content: v.content,
+      macros: v.macros as unknown as GuideMacros,
+      status: v.status,
+      createdBy: v.created_by,
+      createdAt: v.created_at,
+    };
+  }
+
+  /**
    * Helper to format raw guide data to typed response
    */
   private formatGuideWithVersions(guide: any): GuideWithVersions {
     return {
       id: guide.id,
-      userId: guide.userId,
-      intakeRecordId: guide.intakeRecordId,
+      userId: guide.user_id,
+      intakeRecordId: guide.intake_record_id,
       classification: guide.classification,
       status: guide.status,
       content: guide.content,
-      macros: guide.macros as unknown as Record<string, number>,
-      manifest: guide.manifest as unknown as Record<string, unknown>,
-      modelVersion: guide.modelVersion,
-      generationDurationMs: guide.generationDurationMs,
-      totalTokens: guide.totalTokens,
-      lockedAt: guide.lockedAt,
-      lockedBy: guide.lockedBy,
-      createdAt: guide.createdAt,
-      updatedAt: guide.updatedAt,
-      versions: guide.guideVersions.map((v: any) => ({
-        id: v.id,
-        guideId: v.guideId,
-        version: v.version,
-        content: v.content,
-        macros: v.macros as unknown as Record<string, number>,
-        status: v.status,
-        createdBy: v.createdBy,
-        createdAt: v.createdAt,
-      })),
+      macros: guide.macros as unknown as GuideMacros,
+      manifest: guide.manifest as unknown as GuideManifest,
+      modelVersion: guide.model_version,
+      generationDurationMs: guide.generation_duration_ms,
+      totalTokens: guide.total_tokens,
+      lockedAt: guide.locked_at,
+      lockedBy: guide.locked_by,
+      createdAt: guide.created_at,
+      updatedAt: guide.updated_at,
+      versions: (guide.guide_versions || []).map((v: any) =>
+        this.formatGuideVersion(v)
+      ),
     };
   }
 }

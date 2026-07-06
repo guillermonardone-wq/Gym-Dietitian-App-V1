@@ -36,7 +36,7 @@ describe('Audit Service', () => {
         resource_id: 'user-456',
         ip_address: '192.168.1.1',
         user_agent: 'Mozilla/5.0',
-        metadata: null,
+        metadata: undefined,
         created_at: new Date(),
       };
 
@@ -63,7 +63,7 @@ describe('Audit Service', () => {
           resource_id: 'user-456',
           ip_address: '192.168.1.1',
           user_agent: 'Mozilla/5.0',
-          metadata: null,
+          metadata: undefined,
         },
       });
     });
@@ -214,7 +214,7 @@ describe('Audit Service', () => {
           resource_id: 'user-456',
           ip_address: '192.168.1.1',
           user_agent: null,
-          metadata: null,
+          metadata: undefined,
           created_at: new Date(),
         },
       ];
@@ -244,7 +244,7 @@ describe('Audit Service', () => {
 
     it('should filter by userId', async () => {
       const adminUser = { id: adminUserId, role: 'ADMIN' };
-      const mockEntries = [];
+      const mockEntries: unknown[] = [];
 
       (prisma.user.findUnique as any).mockResolvedValueOnce(adminUser);
       (prisma.auditLog.count as any).mockResolvedValueOnce(0);
@@ -263,7 +263,7 @@ describe('Audit Service', () => {
 
     it('should filter by action', async () => {
       const adminUser = { id: adminUserId, role: 'ADMIN' };
-      const mockEntries = [];
+      const mockEntries: unknown[] = [];
 
       (prisma.user.findUnique as any).mockResolvedValueOnce(adminUser);
       (prisma.auditLog.count as any).mockResolvedValueOnce(0);
@@ -282,7 +282,7 @@ describe('Audit Service', () => {
 
     it('should filter by resourceType', async () => {
       const adminUser = { id: adminUserId, role: 'ADMIN' };
-      const mockEntries = [];
+      const mockEntries: unknown[] = [];
 
       (prisma.user.findUnique as any).mockResolvedValueOnce(adminUser);
       (prisma.auditLog.count as any).mockResolvedValueOnce(0);
@@ -303,7 +303,7 @@ describe('Audit Service', () => {
       const adminUser = { id: adminUserId, role: 'ADMIN' };
       const startDate = new Date('2026-01-01');
       const endDate = new Date('2026-12-31');
-      const mockEntries = [];
+      const mockEntries: unknown[] = [];
 
       (prisma.user.findUnique as any).mockResolvedValueOnce(adminUser);
       (prisma.auditLog.count as any).mockResolvedValueOnce(0);
@@ -325,7 +325,7 @@ describe('Audit Service', () => {
 
     it('should handle pagination', async () => {
       const adminUser = { id: adminUserId, role: 'ADMIN' };
-      const mockEntries = [];
+      const mockEntries: unknown[] = [];
 
       (prisma.user.findUnique as any).mockResolvedValueOnce(adminUser);
       (prisma.auditLog.count as any).mockResolvedValueOnce(250);
@@ -349,7 +349,7 @@ describe('Audit Service', () => {
 
     it('should order results by created_at descending', async () => {
       const adminUser = { id: adminUserId, role: 'ADMIN' };
-      const mockEntries = [];
+      const mockEntries: unknown[] = [];
 
       (prisma.user.findUnique as any).mockResolvedValueOnce(adminUser);
       (prisma.auditLog.count as any).mockResolvedValueOnce(0);
@@ -370,7 +370,7 @@ describe('Audit Service', () => {
       const userId = 'user-456';
       const clientUser = { id: userId, role: 'CLIENT' };
       const adminUser = { id: userId, role: 'ADMIN' };
-      const mockEntries = [];
+      const mockEntries: unknown[] = [];
 
       (prisma.user.findUnique as any).mockResolvedValueOnce(clientUser);
       (prisma.user.findUnique as any).mockResolvedValueOnce(adminUser);
@@ -398,7 +398,7 @@ describe('Audit Service', () => {
       const adminId = 'admin-123';
       const userId = 'user-456';
       const adminUser = { id: adminId, role: 'ADMIN' };
-      const mockEntries = [];
+      const mockEntries: unknown[] = [];
 
       (prisma.user.findUnique as any).mockResolvedValueOnce(adminUser);
       (prisma.user.findUnique as any).mockResolvedValueOnce(adminUser);

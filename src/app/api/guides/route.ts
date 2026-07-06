@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import {
   requireAuth,
@@ -140,8 +141,8 @@ export async function POST(request: NextRequest) {
         classification: classification as any,
         status: 'draft',
         content,
-        macros: macros || {},
-        manifest: manifest || {},
+        macros: (macros || {}) as Prisma.InputJsonObject,
+        manifest: (manifest || {}) as Prisma.InputJsonObject,
       },
       select: {
         id: true,

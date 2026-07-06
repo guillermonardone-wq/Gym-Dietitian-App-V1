@@ -1,4 +1,4 @@
-import { SubscriptionPlanType, SubscriptionStatus } from '@prisma/client';
+import { Prisma, SubscriptionPlanType, SubscriptionStatus } from '@prisma/client';
 import { prisma as db } from '@/lib/db';
 import { entitlementService } from './entitlements';
 import type { SubscriptionUpdate, SubscriptionWithEntitlements } from './types';
@@ -11,10 +11,10 @@ export class SubscriptionService {
   async createSubscription(userId: string, planType: SubscriptionPlanType = SubscriptionPlanType.beta_free): Promise<SubscriptionWithEntitlements> {
     const subscription = await db.subscription.create({
       data: {
-        userId,
-        planType,
+        user_id: userId,
+        plan_type: planType,
         status: SubscriptionStatus.active,
-        startedAt: new Date(),
+        started_at: new Date(),
       },
     });
 
@@ -28,7 +28,7 @@ export class SubscriptionService {
    */
   async getSubscription(userId: string): Promise<SubscriptionWithEntitlements | null> {
     const subscription = await db.subscription.findUnique({
-      where: { userId },
+      where: { user_id: userId },
     });
 
     if (!subscription) return null;
@@ -43,13 +43,10 @@ export class SubscriptionService {
   async updateSubscription(subscriptionId: string, updates: SubscriptionUpdate): Promise<SubscriptionWithEntitlements> {
     const subscription = await db.subscription.update({
       where: { id: subscriptionId },
-      data: {
-        ...updates,
-        updatedAt: new Date(),
-      },
+      data: this.toUpdateData(updates),
     });
 
-    const entitlements = await entitlementService.getEntitlements(subscription.userId);
+    const entitlements = await entitlementService.getEntitlements(subscription.user_id);
     return this.formatSubscription(subscription, entitlements);
   }
 
@@ -61,12 +58,11 @@ export class SubscriptionService {
       where: { id: subscriptionId },
       data: {
         status: SubscriptionStatus.canceled,
-        canceledAt: new Date(),
-        updatedAt: new Date(),
+        canceled_at: new Date(),
       },
     });
 
-    const entitlements = await entitlementService.getEntitlements(subscription.userId);
+    const entitlements = await entitlementService.getEntitlements(subscription.user_id);
     return this.formatSubscription(subscription, entitlements);
   }
 
@@ -76,7 +72,7 @@ export class SubscriptionService {
    */
   async updateSubscriptionByUserId(userId: string, updates: SubscriptionUpdate): Promise<SubscriptionWithEntitlements> {
     const subscription = await db.subscription.findUnique({
-      where: { userId },
+      where: { user_id: userId },
     });
 
     if (!subscription) {
@@ -91,7 +87,7 @@ export class SubscriptionService {
    */
   async cancelSubscriptionByUserId(userId: string): Promise<SubscriptionWithEntitlements> {
     const subscription = await db.subscription.findUnique({
-      where: { userId },
+      where: { user_id: userId },
     });
 
     if (!subscription) {
@@ -102,21 +98,41 @@ export class SubscriptionService {
   }
 
   /**
+   * Maps the public camelCase update shape onto snake_case columns
+   */
+  private toUpdateData(updates: SubscriptionUpdate): Prisma.SubscriptionUpdateInput {
+    return {
+      ...(updates.planType !== undefined && { plan_type: updates.planType }),
+      ...(updates.status !== undefined && { status: updates.status }),
+      ...(updates.stripeCustomerId !== undefined && {
+        stripe_customer_id: updates.stripeCustomerId,
+      }),
+      ...(updates.stripeSubscriptionId !== undefined && {
+        stripe_subscription_id: updates.stripeSubscriptionId,
+      }),
+      ...(updates.currentPeriodEnd !== undefined && {
+        current_period_end: updates.currentPeriodEnd,
+      }),
+      ...(updates.canceledAt !== undefined && { canceled_at: updates.canceledAt }),
+    };
+  }
+
+  /**
    * Helper to format subscription with entitlements
    */
   private formatSubscription(subscription: any, entitlements: any): SubscriptionWithEntitlements {
     return {
       id: subscription.id,
-      userId: subscription.userId,
-      stripeCustomerId: subscription.stripeCustomerId ?? undefined,
-      stripeSubscriptionId: subscription.stripeSubscriptionId ?? undefined,
-      planType: subscription.planType,
+      userId: subscription.user_id,
+      stripeCustomerId: subscription.stripe_customer_id ?? undefined,
+      stripeSubscriptionId: subscription.stripe_subscription_id ?? undefined,
+      planType: subscription.plan_type,
       status: subscription.status,
-      startedAt: subscription.startedAt,
-      currentPeriodEnd: subscription.currentPeriodEnd ?? undefined,
-      canceledAt: subscription.canceledAt ?? undefined,
-      createdAt: subscription.createdAt,
-      updatedAt: subscription.updatedAt,
+      startedAt: subscription.started_at,
+      currentPeriodEnd: subscription.current_period_end ?? undefined,
+      canceledAt: subscription.canceled_at ?? undefined,
+      createdAt: subscription.created_at,
+      updatedAt: subscription.updated_at,
       entitlements,
     };
   }

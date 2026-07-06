@@ -105,7 +105,7 @@ export async function GET(
           ...client,
           // Flatten some nested data
           currentIntake: client.intake_records[0] || null,
-          currentSubscription: client.subscriptions[0] || null,
+          currentSubscription: client.subscriptions || null,
         },
       },
       200

@@ -12,13 +12,6 @@ import { Permission } from '@/lib/modules/auth/rbac';
 import { requirePermission } from '@/lib/modules/auth/rbac';
 import logger from '@/lib/logger';
 
-const listClientsSchema = z.object({
-  page: z.string().optional().default('1'),
-  limit: z.string().optional().default('10'),
-  state: z.string().optional(),
-  search: z.string().optional(),
-});
-
 /**
  * GET /api/clients
  * Get paginated list of clients (admin only)

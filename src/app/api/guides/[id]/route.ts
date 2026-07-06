@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import {
   requireAuth,
-  requireAdmin,
   apiResponse,
   apiError,
   createAuditLog,

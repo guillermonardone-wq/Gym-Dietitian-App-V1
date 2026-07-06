@@ -5,13 +5,12 @@ import {
   AppError,
   UnauthorizedError,
   ForbiddenError,
-  ValidationError,
 } from '@/lib/errors';
 import { getJwtSecret } from '@/lib/env';
 import logger from '@/lib/logger';
 import jwt from 'jsonwebtoken';
 import { prisma } from '@/lib/db';
-import { UserRole } from '@prisma/client';
+import { Prisma, UserRole } from '@prisma/client';
 
 const JWT_SECRET = getJwtSecret();
 
@@ -191,7 +190,7 @@ export async function createAuditLog(
         resource_id: resourceId,
         ip_address: request?.headers.get('x-forwarded-for') || undefined,
         user_agent: request?.headers.get('user-agent') || undefined,
-        metadata: metadata || undefined,
+        metadata: metadata ? (metadata as Prisma.InputJsonObject) : undefined,
       },
     });
   } catch (error) {

@@ -1,5 +1,3 @@
-import { PropsWithChildren } from 'react';
-
 interface JsonLdProps {
   schema: Record<string, any>;
 }

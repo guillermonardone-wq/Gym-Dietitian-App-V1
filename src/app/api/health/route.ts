@@ -1,6 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import logger from '@/lib/logger';
+
+// The DB connectivity check must run per request, never at build time.
+export const dynamic = 'force-dynamic';
 
 interface HealthResponse {
   status: 'healthy' | 'degraded' | 'unhealthy';
@@ -17,7 +20,7 @@ interface HealthResponse {
  * GET /api/health
  * Health check endpoint for monitoring
  */
-export async function GET(request: NextRequest): Promise<NextResponse<HealthResponse>> {
+export async function GET(): Promise<NextResponse<HealthResponse>> {
   let overallStatus: 'healthy' | 'degraded' | 'unhealthy' = 'healthy';
   let databaseStatus: 'connected' | 'disconnected' = 'disconnected';
   let databaseResponseTime: number | undefined;
@@ -44,9 +47,10 @@ export async function GET(request: NextRequest): Promise<NextResponse<HealthResp
         overallStatus = 'degraded';
       }
     } catch (error) {
-      logger.warn('Failed to count dead letters', {
-        error: error instanceof Error ? error.message : 'Unknown error',
-      });
+      logger.warn(
+        { error: error instanceof Error ? error.message : 'Unknown error' },
+        'Failed to count dead letters'
+      );
     }
   } catch (error) {
     databaseStatus = 'disconnected';
