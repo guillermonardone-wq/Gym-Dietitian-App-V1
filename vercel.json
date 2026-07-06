@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "prisma generate && next build",
+  "regions": ["iad1"],
+  "functions": {
+    "src/app/api/guides/generate/route.ts": {
+      "maxDuration": 300
+    }
+  }
+}
