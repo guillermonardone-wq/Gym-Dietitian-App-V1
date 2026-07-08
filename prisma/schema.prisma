@@ -35,6 +35,7 @@ enum ClassificationType {
   STANDARD_BODY_RECOMP
   ADVANCED_CARB_CYCLING
   CLINICAL_ANTI_INFLAMMATORY
+  RECOMP_ON_PROTOCOL
 }
 
 enum GuideStatus {
@@ -135,10 +136,29 @@ model User {
   daily_summaries          DailySummary[]
   classification_overrides ClassificationOverride[]
   audit_logs               AuditLog[]
+  invite_tokens            InviteToken[]
 
   @@index([email])
   @@index([role])
   @@index([client_lifecycle_state])
+}
+
+/// Single-use, expiring invite issued by an admin so a new client can set a
+/// password and begin intake. See src/lib/modules/invites/service.ts.
+model InviteToken {
+  id         String    @id @default(uuid())
+  user_id    String
+  token_hash String    @unique
+  expires_at DateTime
+  used_at    DateTime?
+  created_by String
+  notes      String?
+  created_at DateTime  @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([expires_at])
 }
 
 model Session {
@@ -289,18 +309,24 @@ model GuideQualityScore {
 }
 
 model PromptTemplate {
-  id           String   @id @default(uuid())
+  id           String              @id @default(uuid())
   section_type String
+  // Optional classification variant. NULL = the default template used when no
+  // classification-specific variant exists (resolved in getActiveGuidePromptTemplate).
+  classification ClassificationType?
   version      Int
-  content      String   @db.Text
-  active       Boolean  @default(true)
-  created_at   DateTime @default(now())
-  updated_at   DateTime @updatedAt
+  content      String              @db.Text
+  active       Boolean             @default(true)
+  created_at   DateTime            @default(now())
+  updated_at   DateTime            @updatedAt
 
   guide_generation_jobs GuideGenerationJob[]
 
-  @@unique([section_type, version])
+  // Uniqueness is per (section_type, classification variant, version) so a
+  // classification-specific variant can share version numbers with the default.
+  @@unique([section_type, classification, version])
   @@index([section_type])
+  @@index([classification])
   @@index([active])
 }
 
