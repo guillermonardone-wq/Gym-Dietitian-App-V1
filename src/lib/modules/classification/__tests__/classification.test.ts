@@ -1,10 +1,49 @@
 import { classifyClient } from '../engine';
 import {
+  AppetiteSuppression,
   ClassificationInput,
+  ClassificationModifier,
   ClassificationType,
+  GLP1Medication,
   SymptomRating,
+  TitrationStage,
   TrainingSplit,
 } from '../types';
+
+/**
+ * Symptom-free, non-GLP-1 baseline used by the table-driven GLP-1 tests.
+ * Overrides are shallow-merged so each case states only what it changes.
+ */
+function baseInput(overrides: Partial<ClassificationInput> = {}): ClassificationInput {
+  return {
+    gi_symptoms: {
+      bloating: SymptomRating.NEVER,
+      gas: SymptomRating.NEVER,
+      diarrhea: SymptomRating.NEVER,
+      constipation: SymptomRating.NEVER,
+      acid_reflux: SymptomRating.NEVER,
+      nausea: SymptomRating.NEVER,
+      cramping: SymptomRating.NEVER,
+    },
+    skin_symptoms: {
+      acne: SymptomRating.NEVER,
+      eczema: SymptomRating.NEVER,
+      rosacea: SymptomRating.NEVER,
+      rashes: SymptomRating.NEVER,
+      dry_skin: SymptomRating.NEVER,
+    },
+    joint_muscle_symptoms: {
+      unexplained_joint_pain: SymptomRating.NEVER,
+      chronic_headaches: SymptomRating.NEVER,
+    },
+    has_autoimmune: false,
+    training_frequency: 3,
+    training_split: TrainingSplit.UPPER_LOWER,
+    training_years: 2,
+    tracking_comfort: 3,
+    ...overrides,
+  };
+}
 
 describe('Classification Engine', () => {
   /**
@@ -409,5 +448,131 @@ describe('Classification Engine', () => {
       ClassificationType.CLINICAL_ANTI_INFLAMMATORY
     );
     expect(result.reasoning).toContain('skin symptom(s)');
+  });
+});
+
+describe('Classification Engine - RECOMP_ON_PROTOCOL (GLP-1)', () => {
+  type Case = {
+    name: string;
+    input: ClassificationInput;
+    expected: ClassificationType;
+    modifier?: ClassificationModifier;
+  };
+
+  const cases: Case[] = [
+    {
+      name: 'active GLP-1, no clinical flags -> RECOMP_ON_PROTOCOL',
+      input: baseInput({
+        glp1_active: true,
+        glp1_medication: GLP1Medication.SEMAGLUTIDE,
+        glp1_dose: '0.5mg',
+        glp1_titration_stage: TitrationStage.STABLE,
+        glp1_prescriber_supervised: true,
+        glp1_weeks_on_medication: 12,
+        appetite_suppression: AppetiteSuppression.MODERATE,
+      }),
+      expected: ClassificationType.RECOMP_ON_PROTOCOL,
+      modifier: ClassificationModifier.GLP1_ON_PROTOCOL,
+    },
+    {
+      name: 'active GLP-1 on an advanced-lifter profile -> RECOMP_ON_PROTOCOL (precedence over carb cycling)',
+      input: baseInput({
+        training_frequency: 6,
+        training_split: TrainingSplit.BODY_PART_SPLIT,
+        training_years: 5,
+        tracking_comfort: 5,
+        glp1_active: true,
+        glp1_medication: GLP1Medication.TIRZEPATIDE,
+        glp1_dose: '5mg',
+        glp1_prescriber_supervised: true,
+        appetite_suppression: AppetiteSuppression.MILD,
+      }),
+      expected: ClassificationType.RECOMP_ON_PROTOCOL,
+      modifier: ClassificationModifier.GLP1_ON_PROTOCOL,
+    },
+    {
+      name: 'active GLP-1 WITH clinical flags -> CLINICAL wins, GLP-1 recorded as modifier',
+      input: baseInput({
+        gi_symptoms: {
+          bloating: SymptomRating.OFTEN,
+          gas: SymptomRating.NEVER,
+          diarrhea: SymptomRating.NEVER,
+          constipation: SymptomRating.NEVER,
+          acid_reflux: SymptomRating.NEVER,
+          nausea: SymptomRating.NEVER,
+          cramping: SymptomRating.NEVER,
+        },
+        glp1_active: true,
+        glp1_medication: GLP1Medication.SEMAGLUTIDE,
+        glp1_dose: '1mg',
+        glp1_prescriber_supervised: true,
+        appetite_suppression: AppetiteSuppression.SEVERE,
+      }),
+      expected: ClassificationType.CLINICAL_ANTI_INFLAMMATORY,
+      modifier: ClassificationModifier.GLP1_ON_PROTOCOL,
+    },
+    {
+      name: 'glp1_active explicitly false -> unchanged (standard)',
+      input: baseInput({ glp1_active: false }),
+      expected: ClassificationType.STANDARD_BODY_RECOMP,
+    },
+    {
+      name: 'no GLP-1 fields at all -> unchanged (standard)',
+      input: baseInput(),
+      expected: ClassificationType.STANDARD_BODY_RECOMP,
+    },
+  ];
+
+  it.each(cases)('$name', ({ input, expected, modifier }) => {
+    const result = classifyClient(input);
+    expect(result.classification).toBe(expected);
+    if (modifier) {
+      expect(result.modifiers).toContain(modifier);
+    } else {
+      expect(result.modifiers).toEqual([]);
+    }
+  });
+
+  it('raises review flags when GLP-1 is active but medication/dose are missing', () => {
+    const result = classifyClient(baseInput({ glp1_active: true }));
+    expect(result.classification).toBe(ClassificationType.RECOMP_ON_PROTOCOL);
+    expect(result.reviewFlags).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('no medication named'),
+        expect.stringContaining('no current dose'),
+        expect.stringContaining('appetite suppression severity not reported'),
+      ])
+    );
+  });
+
+  it('flags unsupervised GLP-1 use for Sandra review', () => {
+    const result = classifyClient(
+      baseInput({
+        glp1_active: true,
+        glp1_medication: GLP1Medication.LIRAGLUTIDE,
+        glp1_dose: '1.2mg',
+        glp1_prescriber_supervised: false,
+        appetite_suppression: AppetiteSuppression.MODERATE,
+      })
+    );
+    expect(result.reviewFlags).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('NOT prescriber-supervised'),
+      ])
+    );
+  });
+
+  it('produces no review flags for a client who is not on a GLP-1', () => {
+    expect(classifyClient(baseInput()).reviewFlags).toEqual([]);
+  });
+
+  it('is deterministic across repeated calls', () => {
+    const input = baseInput({
+      glp1_active: true,
+      glp1_medication: GLP1Medication.TIRZEPATIDE,
+      glp1_dose: '2.5mg',
+      appetite_suppression: AppetiteSuppression.MODERATE,
+    });
+    expect(classifyClient(input)).toEqual(classifyClient(input));
   });
 });
