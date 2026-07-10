@@ -22,6 +22,12 @@ const config: Config = {
         light: {
           bg: '#F5F0E8',
         },
+        // M2 brand palette (client-facing intake + invite flows)
+        brand: {
+          forest: '#3D5A3E',
+          terracotta: '#C4956A',
+          cream: '#F5F0E8',
+        },
       },
       fontFamily: {
         heading: ['var(--font-lora)'],

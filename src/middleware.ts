@@ -226,6 +226,7 @@ export async function middleware(request: NextRequest) {
     '/api/auth/register',
     '/api/auth/refresh',
     '/api/auth/logout',
+    '/api/welcome/accept',
   ];
   const publicExactRoutes = [
     '/api/health',
@@ -235,8 +236,8 @@ export async function middleware(request: NextRequest) {
     '/about',
     '/pricing',
   ];
-  const publicRoutePrefixes = ['/tools'];
-  const protectedPagePrefixes = ['/dashboard', '/admin', '/guides'];
+  const publicRoutePrefixes = ['/tools', '/welcome'];
+  const protectedPagePrefixes = ['/dashboard', '/admin', '/guides', '/intake'];
 
   const isPublicRoute =
     publicAuthRoutes.includes(pathname) ||

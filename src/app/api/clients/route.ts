@@ -10,6 +10,9 @@ import {
 } from '@/lib/api/helpers';
 import { Permission } from '@/lib/modules/auth/rbac';
 import { requirePermission } from '@/lib/modules/auth/rbac';
+import { createInvite, INVITE_TTL_DAYS } from '@/lib/modules/invites/service';
+import { createAuditLog } from '@/lib/api/helpers';
+import { APP_URL } from '@/lib/constants';
 import logger from '@/lib/logger';
 
 /**
@@ -108,7 +111,7 @@ export async function POST(request: NextRequest) {
     const createClientSchema = z.object({
       email: z.string().email(),
       fullName: z.string().min(2),
-      initialState: z.string().optional().default('lead'),
+      notes: z.string().max(2000).optional(),
     });
 
     const validation = validateRequest(body, createClientSchema);
@@ -116,7 +119,7 @@ export async function POST(request: NextRequest) {
       return apiError(validation.error);
     }
 
-    const { email, fullName, initialState } = validation.data;
+    const { email, fullName, notes } = validation.data;
 
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({
@@ -127,14 +130,15 @@ export async function POST(request: NextRequest) {
       throw new Error('Email already in use');
     }
 
-    // Create client user
+    // Create client user in the 'signed' state; accepting the invite moves
+    // them to intake_started via the lifecycle state machine.
     const newClient = await prisma.user.create({
       data: {
         email,
         full_name: fullName,
-        password_hash: '', // Clients will set password on first login
+        password_hash: '', // Set when the client accepts their invite
         role: 'CLIENT',
-        client_lifecycle_state: initialState as any,
+        client_lifecycle_state: 'signed',
         email_verified: false,
         mfa_enabled: false,
       },
@@ -147,15 +151,41 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    logger.info(
-      {
-        userId: user.id,
-        clientId: newClient.id,
-      },
-      'Client created'
+    // Generate a single-use, expiring invite. The raw token is returned once
+    // so Sandra can copy the link; only its hash is stored.
+    const invite = await createInvite({
+      userId: newClient.id,
+      createdBy: user.id,
+      notes,
+    });
+
+    const inviteUrl = `${APP_URL.replace(/\/$/, '')}/welcome/${invite.rawToken}`;
+
+    await createAuditLog(
+      user.id,
+      'CLIENT_CREATED',
+      'user',
+      newClient.id,
+      { email, hasNotes: Boolean(notes), inviteId: invite.inviteId },
+      request
     );
 
-    return apiResponse(newClient, 201);
+    logger.info(
+      { userId: user.id, clientId: newClient.id, inviteId: invite.inviteId },
+      'Client created with invite'
+    );
+
+    return apiResponse(
+      {
+        client: newClient,
+        invite: {
+          url: inviteUrl,
+          expiresAt: invite.expiresAt,
+          expiresInDays: INVITE_TTL_DAYS,
+        },
+      },
+      201
+    );
   } catch (error) {
     return apiError(error);
   }
