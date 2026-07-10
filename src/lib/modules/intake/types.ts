@@ -8,6 +8,7 @@ export enum IntakeSection {
   NUTRITION_HISTORY = 'nutrition_history',
   LIFESTYLE = 'lifestyle',
   GOALS = 'goals',
+  MEDICATION = 'medication',
 }
 
 export interface PersonalInfo {
@@ -75,6 +76,17 @@ export interface Goals {
   expectations?: string;
 }
 
+export interface Medication {
+  onGlp1?: boolean;
+  medicationName?: 'semaglutide' | 'tirzepatide' | 'liraglutide' | 'other';
+  currentDose?: string;
+  titrationStage?: 'early_titration' | 'stable' | 'recently_increased';
+  prescriberSupervised?: boolean;
+  weeksOnMedication?: number;
+  appetiteSuppression?: 'mild' | 'moderate' | 'severe';
+  bodyCompositionDataAvailable?: boolean;
+}
+
 export interface IntakeData {
   personalInfo?: PersonalInfo;
   healthHistory?: HealthHistory;
@@ -83,6 +95,7 @@ export interface IntakeData {
   nutritionHistory?: NutritionHistory;
   lifestyle?: Lifestyle;
   goals?: Goals;
+  medication?: Medication;
 }
 
 export interface IntakeRecord {

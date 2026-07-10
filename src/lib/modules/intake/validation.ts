@@ -86,6 +86,25 @@ export const goalsSchema = z.object({
 
 export type GoalsInput = z.infer<typeof goalsSchema>;
 
+// Section 8: Medication (GLP-1 protocol). Added in M2 for RECOMP_ON_PROTOCOL.
+// All fields optional; a client not on a GLP-1 answers onGlp1: false.
+export const medicationSchema = z.object({
+  onGlp1: z.boolean().optional(),
+  medicationName: z
+    .enum(['semaglutide', 'tirzepatide', 'liraglutide', 'other'])
+    .optional(),
+  currentDose: z.string().optional(),
+  titrationStage: z
+    .enum(['early_titration', 'stable', 'recently_increased'])
+    .optional(),
+  prescriberSupervised: z.boolean().optional(),
+  weeksOnMedication: z.number().nonnegative().optional(),
+  appetiteSuppression: z.enum(['mild', 'moderate', 'severe']).optional(),
+  bodyCompositionDataAvailable: z.boolean().optional(),
+});
+
+export type MedicationInput = z.infer<typeof medicationSchema>;
+
 // Full intake form schema
 export const intakeDataSchema = z.object({
   personalInfo: personalInfoSchema.optional(),
@@ -95,6 +114,7 @@ export const intakeDataSchema = z.object({
   nutritionHistory: nutritionHistorySchema.optional(),
   lifestyle: lifestyleSchema.optional(),
   goals: goalsSchema.optional(),
+  medication: medicationSchema.optional(),
 });
 
 export type IntakeDataInput = z.infer<typeof intakeDataSchema>;
@@ -112,6 +132,7 @@ export function validateIntakeSection(section: string, data: unknown): boolean {
     nutrition_history: nutritionHistorySchema,
     lifestyle: lifestyleSchema,
     goals: goalsSchema,
+    medication: medicationSchema,
   };
 
   const schema = sectionSchemas[section];
@@ -159,6 +180,7 @@ export function getSectionErrors(section: string, data: unknown): string[] {
     nutrition_history: nutritionHistorySchema,
     lifestyle: lifestyleSchema,
     goals: goalsSchema,
+    medication: medicationSchema,
   };
 
   const schema = sectionSchemas[section];
