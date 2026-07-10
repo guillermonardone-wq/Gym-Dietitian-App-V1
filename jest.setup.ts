@@ -14,6 +14,12 @@ jest.mock('@prisma/client', () => ({
     locked: 'locked',
     archived: 'archived',
   },
+  ClassificationType: {
+    STANDARD_BODY_RECOMP: 'STANDARD_BODY_RECOMP',
+    ADVANCED_CARB_CYCLING: 'ADVANCED_CARB_CYCLING',
+    CLINICAL_ANTI_INFLAMMATORY: 'CLINICAL_ANTI_INFLAMMATORY',
+    RECOMP_ON_PROTOCOL: 'RECOMP_ON_PROTOCOL',
+  },
   SubscriptionPlanType: {
     beta_free: 'beta_free',
     starter: 'starter',

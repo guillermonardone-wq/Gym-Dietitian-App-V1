@@ -24,6 +24,35 @@ guidance.
 
 [END PLACEHOLDER - replace this entire body with the approved master prompt]`;
 
+// PLACEHOLDER skeleton for the RECOMP_ON_PROTOCOL (GLP-1) variant.
+// TODO(Sandra): replace with the approved on-protocol master prompt. The
+// structural skeleton below encodes the required framing; keep the guardrails
+// (lean-mass framing, protein-first architecture, appetite-aware portioning,
+// resistance-training-day nutrition, additive voice, zero weight-loss language).
+const PLACEHOLDER_RECOMP_ON_PROTOCOL_PROMPT = `[PLACEHOLDER - NOT SANDRA'S ON-PROTOCOL MASTER PROMPT]
+
+You are the intelligence layer for The Gym Dietitian, writing for a client who
+is on a GLP-1 protocol under a prescriber's care. Structural requirements for
+this variant:
+
+- LEAN-MASS PRESERVATION FRAMING: the goal is protecting and building lean mass
+  while the medication manages appetite. Never frame this as a weight-loss plan.
+- PROTEIN-FIRST MEAL ARCHITECTURE: every eating occasion leads with protein and
+  clears the per-meal protein minimum before anything else.
+- APPETITE-AWARE PORTIONING: assume reduced appetite. Prefer fewer, denser
+  eating occasions and fortified options over large plates.
+- RESISTANCE-TRAINING-DAY NUTRITION: give specific around-training guidance to
+  drive the lean-mass adaptation the protein supports.
+- ADDITIVE VOICE: tell the client what to add and build, never what to cut,
+  restrict, or lose. Direct and credential-led.
+- ZERO WEIGHT-LOSS LANGUAGE: do not use "weight loss", "shrink", "cut",
+  "diet", or scale-centric framing anywhere.
+
+Use the provided manifest section titles in order, one level-2 heading each,
+clean Markdown.
+
+[END PLACEHOLDER - replace this entire body with the approved on-protocol prompt]`;
+
 // Complete, realistic 7-section intake for a STANDARD_BODY_RECOMP client,
 // plus the nutrition-type-quiz payload the guide-generation pipeline reads
 // (extractGuideGenerationContext requires type === 'nutrition-type-quiz').
@@ -116,6 +145,102 @@ const TEST_CLIENT_INTAKE_DATA = {
   },
 };
 
+// GLP-1 test client. Symptom-free (so no clinical trigger) with a medication
+// section marking active GLP-1 use; classification is left NULL so the
+// pipeline's engine selects RECOMP_ON_PROTOCOL end-to-end.
+const GLP1_CLIENT_INTAKE_DATA = {
+  type: 'nutrition-type-quiz',
+  nutritionTypeQuiz: {
+    formData: {
+      gi_symptoms: {
+        bloating: 'sometimes',
+        gas: 'never',
+        diarrhea: 'never',
+        constipation: 'sometimes',
+        acid_reflux: 'never',
+        nausea: 'rarely',
+        cramping: 'never',
+      },
+      skin_symptoms: {
+        acne: 'never',
+        eczema: 'never',
+        rosacea: 'never',
+        rashes: 'never',
+        dry_skin: 'never',
+      },
+      joint_muscle_symptoms: {
+        unexplained_joint_pain: 'never',
+        chronic_headaches: 'never',
+      },
+      has_autoimmune: false,
+      training_frequency: 3,
+      training_split: 'upper_lower',
+      training_years: 2,
+      tracking_comfort: 3,
+    },
+    result: null,
+  },
+  medication: {
+    onGlp1: true,
+    medicationName: 'tirzepatide',
+    currentDose: '5mg',
+    titrationStage: 'stable',
+    prescriberSupervised: true,
+    weeksOnMedication: 16,
+    appetiteSuppression: 'moderate',
+    bodyCompositionDataAvailable: false,
+  },
+  personalInfo: {
+    firstName: 'Jordan',
+    lastName: 'Okafor',
+    dateOfBirth: '1986-09-02T00:00:00.000Z',
+    sex: 'female',
+    height: '5\'6"',
+    heightUnit: 'ft',
+    weight: 188,
+    weightUnit: 'lbs',
+  },
+  trainingProfile: {
+    frequency: '3 days per week',
+    type: ['strength'],
+    split: 'upper_lower',
+    yearsOfExperience: 2,
+    currentGoal: 'Preserve and build lean mass while on medication',
+  },
+  goals: {
+    primaryGoal: 'Hold onto muscle and strength while on a GLP-1',
+    readinessLevel: 'high',
+  },
+};
+
+/**
+ * Idempotently create a guide_generation_system prompt template for a given
+ * classification variant (null = default). Uses findFirst + create because a
+ * compound unique with a NULL column can't be targeted by Prisma upsert.
+ */
+async function upsertPromptTemplate(
+  classification: ClassificationType | null,
+  content: string
+) {
+  const existing = await prisma.promptTemplate.findFirst({
+    where: {
+      section_type: 'guide_generation_system',
+      classification,
+      version: 1,
+    },
+  });
+  if (existing) return existing;
+  return prisma.promptTemplate.create({
+    data: {
+      section_type: 'guide_generation_system',
+      classification,
+      version: 1,
+      content,
+      active: true,
+    },
+  });
+}
+
 function randomPassword(): string {
   return randomBytes(12).toString('base64url');
 }
@@ -144,24 +269,24 @@ async function main() {
     );
   }
 
-  // 2. Active prompt template for guide generation (PLACEHOLDER body)
-  const promptTemplate = await prisma.promptTemplate.upsert({
-    where: {
-      section_type_version: {
-        section_type: 'guide_generation_system',
-        version: 1,
-      },
-    },
-    update: {},
-    create: {
-      section_type: 'guide_generation_system',
-      version: 1,
-      content: PLACEHOLDER_GUIDE_SYSTEM_PROMPT,
-      active: true,
-    },
-  });
+  // 2. Active default prompt template for guide generation (PLACEHOLDER body).
+  // Prisma cannot target a compound unique whose column is NULL, so upsert the
+  // default (classification = null) via findFirst + create for idempotency.
+  const promptTemplate = await upsertPromptTemplate(
+    null,
+    PLACEHOLDER_GUIDE_SYSTEM_PROMPT
+  );
   console.log(
-    `Prompt template: ${promptTemplate.section_type} v${promptTemplate.version} (PLACEHOLDER - awaiting Sandra's master prompt)`
+    `Prompt template (default): ${promptTemplate.section_type} v${promptTemplate.version} (PLACEHOLDER - awaiting Sandra's master prompt)`
+  );
+
+  // 2b. RECOMP_ON_PROTOCOL prompt template variant (PLACEHOLDER skeleton)
+  const onProtocolTemplate = await upsertPromptTemplate(
+    ClassificationType.RECOMP_ON_PROTOCOL,
+    PLACEHOLDER_RECOMP_ON_PROTOCOL_PROMPT
+  );
+  console.log(
+    `Prompt template (RECOMP_ON_PROTOCOL): ${onProtocolTemplate.section_type} v${onProtocolTemplate.version} (PLACEHOLDER skeleton - awaiting Sandra's on-protocol master prompt)`
   );
 
   // 3. Test client with a complete 7-section STANDARD_BODY_RECOMP intake
@@ -202,6 +327,46 @@ async function main() {
   });
   console.log(
     `Intake record: ${intake.id} (v${intake.version}, ${intake.classification})`
+  );
+
+  // 4. GLP-1 test client (classification left NULL so the engine selects it)
+  const glp1Email = 'test.glp1@thegymdietitian.com';
+  const glp1Password = process.env.TEST_CLIENT_PASSWORD || randomPassword();
+  const glp1Client = await prisma.user.upsert({
+    where: { email: glp1Email },
+    update: {},
+    create: {
+      email: glp1Email,
+      full_name: 'Jordan Okafor',
+      password_hash: await bcrypt.hash(glp1Password, SALT_ROUNDS),
+      role: UserRole.CLIENT,
+      client_lifecycle_state: 'intake_complete',
+      email_verified: true,
+    },
+  });
+  console.log(`GLP-1 test client: ${glp1Client.email}`);
+  if (!process.env.TEST_CLIENT_PASSWORD) {
+    console.log(`  Generated GLP-1 client password (shown once): ${glp1Password}`);
+  }
+
+  const glp1Intake = await prisma.intakeRecord.upsert({
+    where: {
+      user_id_version: {
+        user_id: glp1Client.id,
+        version: 1,
+      },
+    },
+    update: {},
+    create: {
+      user_id: glp1Client.id,
+      version: 1,
+      data: GLP1_CLIENT_INTAKE_DATA,
+      // classification intentionally omitted (NULL) so the pipeline classifies
+      submitted_at: new Date(),
+    },
+  });
+  console.log(
+    `GLP-1 intake record: ${glp1Intake.id} (v${glp1Intake.version}, classification: ${glp1Intake.classification ?? 'null (engine-resolved)'})`
   );
 
   console.log('Seeding complete.');

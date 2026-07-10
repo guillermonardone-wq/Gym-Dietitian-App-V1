@@ -121,6 +121,11 @@ async function runInProcess() {
     }
   }
 
+  // Which classification the seeded intake should resolve to. Defaults to the
+  // STANDARD test client; set to RECOMP_ON_PROTOCOL with the GLP-1 client.
+  const expectedClassification =
+    process.env.EXPECTED_CLASSIFICATION || 'STANDARD_BODY_RECOMP';
+
   const mocked = !process.env.ANTHROPIC_API_KEY;
   if (mocked) {
     banner(
@@ -251,6 +256,22 @@ async function runInProcess() {
       );
       check(!!job.completed_at, 'Job completed_at set');
       check(!!job.validation_result, 'Validation result persisted on job');
+
+      // Prompt template resolution: RECOMP_ON_PROTOCOL must use its variant;
+      // other classifications use the default (classification = null) template.
+      if (job.prompt_template_id) {
+        const template = await prisma.promptTemplate.findUnique({
+          where: { id: job.prompt_template_id },
+        });
+        const expectedVariant =
+          expectedClassification === 'RECOMP_ON_PROTOCOL'
+            ? 'RECOMP_ON_PROTOCOL'
+            : null;
+        check(
+          template?.classification === expectedVariant,
+          `Job used the ${expectedVariant ?? 'default'} prompt template variant (got ${template?.classification ?? 'null'})`
+        );
+      }
     }
 
     // ---- Guide + version assertions ---------------------------------------
@@ -261,7 +282,10 @@ async function runInProcess() {
     check(!!guide, 'Guide row created');
     if (guide) {
       check(guide.status === 'draft', 'Guide status is draft');
-      check(guide.classification === 'STANDARD_BODY_RECOMP', 'Guide classification matches intake');
+      check(
+        guide.classification === expectedClassification,
+        `Guide classification is ${expectedClassification} (got ${guide.classification})`
+      );
       check(guide.content.length >= 500, `Guide content non-trivial (${guide.content.length} chars)`);
       check(guide.guide_versions.length === 1, 'Exactly one GuideVersion created');
       check(

@@ -24,6 +24,7 @@ const guideClassificationSchema = z.enum([
   'STANDARD_BODY_RECOMP',
   'ADVANCED_CARB_CYCLING',
   'CLINICAL_ANTI_INFLAMMATORY',
+  'RECOMP_ON_PROTOCOL',
 ]);
 
 const GUIDE_GENERATION_PROMPT_SECTION = 'guide_generation_system';
@@ -88,20 +89,36 @@ function compilePromptText(system: string, prompt: string) {
   return ['[SYSTEM]', system, '', '[USER]', prompt].join('\n');
 }
 
-async function getActiveGuidePromptTemplate() {
+/**
+ * Resolve the active guide-generation prompt template for a classification.
+ * Prefers a classification-specific variant (e.g. RECOMP_ON_PROTOCOL) and
+ * falls back to the default template (classification = null).
+ */
+async function getActiveGuidePromptTemplate(
+  classification: z.infer<typeof guideClassificationSchema>
+) {
+  const variant = await prisma.promptTemplate.findFirst({
+    where: {
+      section_type: GUIDE_GENERATION_PROMPT_SECTION,
+      classification,
+      active: true,
+    },
+    orderBy: { version: 'desc' },
+    select: { id: true, version: true, content: true },
+  });
+
+  if (variant) {
+    return variant;
+  }
+
   return prisma.promptTemplate.findFirst({
     where: {
       section_type: GUIDE_GENERATION_PROMPT_SECTION,
+      classification: null,
       active: true,
     },
-    orderBy: {
-      version: 'desc',
-    },
-    select: {
-      id: true,
-      version: true,
-      content: true,
-    },
+    orderBy: { version: 'desc' },
+    select: { id: true, version: true, content: true },
   });
 }
 
@@ -345,7 +362,9 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const promptTemplate = await getActiveGuidePromptTemplate();
+    const promptTemplate = await getActiveGuidePromptTemplate(
+      context.classification
+    );
     const promptArtifacts = buildGuideGenerationPrompt(
       {
         clientName: user.fullName,

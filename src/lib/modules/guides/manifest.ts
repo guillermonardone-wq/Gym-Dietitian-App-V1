@@ -81,6 +81,27 @@ const GUIDE_MANIFESTS: Record<ClassificationType, GuideManifest> = {
       { id: 'contact', title: 'Contact', order: 18 },
     ],
   },
+  RECOMP_ON_PROTOCOL: {
+    classification: 'RECOMP_ON_PROTOCOL',
+    sections: [
+      { id: 'cover', title: 'Cover', order: 1 },
+      { id: 'roadmap', title: 'Roadmap', order: 2 },
+      { id: 'lean_mass_priority', title: 'Lean-Mass Priority', order: 3 },
+      { id: 'checklist_macros', title: 'Checklist & Macros', order: 4 },
+      { id: 'protein_architecture', title: 'Protein-First Meal Architecture', order: 5 },
+      { id: 'supplement_protocol', title: 'Supplement Protocol', order: 6 },
+      { id: 'meal_builders_breakfast', title: 'Meal Builders: Breakfast', order: 7 },
+      { id: 'meal_builders_lunch', title: 'Meal Builders: Lunch', order: 8 },
+      { id: 'meal_builders_dinner', title: 'Meal Builders: Dinner', order: 9 },
+      { id: 'fortified_options', title: 'Fortified Options (Appetite-Aware)', order: 10 },
+      { id: 'training_day_nutrition', title: 'Resistance-Training-Day Nutrition', order: 11 },
+      { id: 'hydration_and_fiber', title: 'Hydration & Fiber', order: 12 },
+      { id: 'healthy_living_tips', title: 'Healthy Living Tips', order: 13 },
+      { id: 'meal_prep', title: 'Meal Prep', order: 14 },
+      { id: 'faq', title: 'FAQ', order: 15 },
+      { id: 'contact', title: 'Contact', order: 16 },
+    ],
+  },
 };
 
 export function getGuideManifest(classification: ClassificationType): GuideManifest {

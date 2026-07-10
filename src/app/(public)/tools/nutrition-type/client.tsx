@@ -591,6 +591,18 @@ export default function NutritionTypeQuizContent({
         'Close tracking of symptom patterns vs. nutrition',
       ],
     },
+    [ClassificationType.RECOMP_ON_PROTOCOL]: {
+      title: 'Recomp On Protocol',
+      description:
+        'You are working alongside a GLP-1 medication under a prescriber\'s care. The priority is protecting and building lean mass while the medication manages appetite. Your plan is built protein-first, with denser, appetite-aware meals so you keep the muscle and strength you train for.',
+      recommendations: [
+        'Protein-first architecture at every meal',
+        'A per-meal protein minimum to support muscle',
+        'Fewer, denser meals plus fortified options when appetite is low',
+        'Dedicated resistance-training-day nutrition',
+        'A protective energy floor rather than an added deficit',
+      ],
+    },
   };
 
   if (result) {

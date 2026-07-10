@@ -3,14 +3,30 @@ import { ClassificationType } from '@prisma/client';
 import { ValidationError } from '@/lib/errors';
 import { classifyClient } from '@/lib/modules/classification/engine';
 import {
+  AppetiteSuppression,
   ClassificationInput,
   ClassificationResult,
+  GLP1Medication,
   SymptomRating,
+  TitrationStage,
   TrainingSplit,
 } from '@/lib/modules/classification/types';
 import { getGuideManifest } from '@/lib/modules/guides/manifest';
 import type { GuideMacros, GuideManifest } from '@/lib/modules/guides/types';
 import { createClaudeTextCompletion } from './claude';
+
+// The intake's medication section (M2), stored alongside the quiz payload.
+// camelCase to match the client-facing intake field names.
+type IntakeMedicationSection = {
+  onGlp1?: boolean;
+  medicationName?: string;
+  currentDose?: string;
+  titrationStage?: string;
+  prescriberSupervised?: boolean;
+  weeksOnMedication?: number;
+  appetiteSuppression?: string;
+  bodyCompositionDataAvailable?: boolean;
+};
 
 type SavedQuizPayload = {
   type?: unknown;
@@ -18,7 +34,44 @@ type SavedQuizPayload = {
     formData?: Partial<ClassificationInput>;
     result?: ClassificationResult | null;
   };
+  medication?: IntakeMedicationSection;
 };
+
+/** Coerce a string to an enum value only if it is a member; otherwise undefined. */
+function toEnum<T extends Record<string, string>>(
+  enumObj: T,
+  value: unknown
+): T[keyof T] | undefined {
+  if (typeof value !== 'string') return undefined;
+  return (Object.values(enumObj) as string[]).includes(value)
+    ? (value as T[keyof T])
+    : undefined;
+}
+
+/**
+ * Map the intake medication section onto the GLP-1 fields of a
+ * ClassificationInput. Only sets fields the section provides; leaves the
+ * rest untouched so a non-GLP-1 intake classifies exactly as before.
+ */
+function applyMedicationSection(
+  formData: ClassificationInput,
+  medication?: IntakeMedicationSection
+): ClassificationInput {
+  if (!medication || medication.onGlp1 === undefined) {
+    return formData;
+  }
+  return {
+    ...formData,
+    glp1_active: medication.onGlp1,
+    glp1_medication: toEnum(GLP1Medication, medication.medicationName),
+    glp1_dose: medication.currentDose,
+    glp1_titration_stage: toEnum(TitrationStage, medication.titrationStage),
+    glp1_prescriber_supervised: medication.prescriberSupervised,
+    glp1_weeks_on_medication: medication.weeksOnMedication,
+    appetite_suppression: toEnum(AppetiteSuppression, medication.appetiteSuppression),
+    body_composition_data_available: medication.bodyCompositionDataAvailable,
+  };
+}
 
 export type GuideGenerationRequest = {
   clientName: string;
@@ -120,8 +173,9 @@ export function extractGuideGenerationContext(
     );
   }
 
-  const formData = normalizeClassificationInput(
-    payload.nutritionTypeQuiz?.formData
+  const formData = applyMedicationSection(
+    normalizeClassificationInput(payload.nutritionTypeQuiz?.formData),
+    payload.medication
   );
   const classified = payload.nutritionTypeQuiz?.result || classifyClient(formData);
   const classification = fallbackClassification || classified.classification;
@@ -140,19 +194,28 @@ export function deriveGuideMacros(
 ): GuideMacros {
   const trainingFrequency = Math.max(0, Math.min(7, formData.training_frequency));
 
+  // RECOMP_ON_PROTOCOL starter macros are deliberately protein-forward with a
+  // conservative energy floor (appetite suppression drives the deficit; the
+  // guide sets a floor, not a cut). These are STARTER targets shown pending a
+  // full body-metrics review, where calcRecompOnProtocolMacros computes the
+  // true 1.2-1.6 g/kg profile from the client's weight.
   const baselineCalories =
     classification === ClassificationType.ADVANCED_CARB_CYCLING
       ? 2350 + trainingFrequency * 110
       : classification === ClassificationType.CLINICAL_ANTI_INFLAMMATORY
         ? 2100 + trainingFrequency * 75
-        : 2200 + trainingFrequency * 90;
+        : classification === ClassificationType.RECOMP_ON_PROTOCOL
+          ? 1900 + trainingFrequency * 70
+          : 2200 + trainingFrequency * 90;
 
   const proteinG =
     classification === ClassificationType.ADVANCED_CARB_CYCLING
       ? 185
       : classification === ClassificationType.CLINICAL_ANTI_INFLAMMATORY
         ? 170
-        : 165;
+        : classification === ClassificationType.RECOMP_ON_PROTOCOL
+          ? 175
+          : 165;
 
   const fatG =
     classification === ClassificationType.CLINICAL_ANTI_INFLAMMATORY ? 80 : 70;
